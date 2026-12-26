@@ -70,14 +70,19 @@ export async function submitPrepared<T>(
     return { hash, status: "UNKNOWN" as const };
   }
 
-  if (response.status === "ERROR") return { hash, status: "FAILED" as const };
+  if (response.hash !== hash) return { hash, status: "UNKNOWN" as const };
+  if (response.status === "ERROR") {
+    return { hash, status: "REJECTED" as const, reason: response.errorResult?.result.type };
+  }
   if (response.status === "TRY_AGAIN_LATER") return { hash, status: "UNKNOWN" as const };
   try {
     const result = await server.pollTransaction(hash, { attempts: 5, sleepStrategy: () => 1_500 });
     if (result.status === Api.GetTransactionStatus.SUCCESS) {
       return { hash, status: "CONFIRMED" as const, ledger: result.ledger, returnValue: result.returnValue };
     }
-    if (result.status === Api.GetTransactionStatus.FAILED) return { hash, status: "FAILED" as const };
+    if (result.status === Api.GetTransactionStatus.FAILED) {
+      return { hash, status: "FAILED" as const, ledger: result.ledger, reason: result.resultXdr.result.type };
+    }
   } catch {
     return { hash, status: "UNKNOWN" as const };
   }
