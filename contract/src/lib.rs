@@ -1,8 +1,8 @@
 #![no_std]
 
 use soroban_sdk::{
-    Address, Bytes, BytesN, Env, contract, contracterror, contractevent, contractimpl, contracttype,
-    token, xdr::ToXdr,
+    Address, Bytes, BytesN, Env, contract, contracterror, contractevent, contractimpl,
+    contracttype, token, xdr::ToXdr,
 };
 
 const TESTNET: &[u8] = b"Test SDF Network ; September 2015";
@@ -45,7 +45,13 @@ pub struct Seat {
 
 impl Seat {
     fn new(club: Address, share: i128) -> Self {
-        Self { club, share, nominee: None, accepted: false, reclaimed: false }
+        Self {
+            club,
+            share,
+            nominee: None,
+            accepted: false,
+            reclaimed: false,
+        }
     }
 }
 
@@ -129,7 +135,10 @@ pub struct TwoSeats;
 #[contractimpl]
 impl TwoSeats {
     pub fn __constructor(env: Env) -> Result<(), Error> {
-        let expected: BytesN<32> = env.crypto().sha256(&Bytes::from_slice(&env, TESTNET)).into();
+        let expected: BytesN<32> = env
+            .crypto()
+            .sha256(&Bytes::from_slice(&env, TESTNET))
+            .into();
         if env.ledger().network_id() != expected {
             return Err(Error::WrongNetwork);
         }
@@ -155,8 +164,12 @@ impl TwoSeats {
     ) -> Result<BytesN<32>, Error> {
         provider.require_auth();
         let escrow = env.current_contract_address();
-        if provider == club_a || provider == club_b || club_a == club_b
-            || provider == escrow || club_a == escrow || club_b == escrow
+        if provider == club_a
+            || provider == club_b
+            || club_a == club_b
+            || provider == escrow
+            || club_a == escrow
+            || club_b == escrow
         {
             return Err(Error::InvalidRoles);
         }
@@ -173,7 +186,10 @@ impl TwoSeats {
         if nonce == 0 {
             return Err(Error::InvalidNonce);
         }
-        let id: Id = env.crypto().sha256(&(provider.clone(), nonce).to_xdr(&env)).into();
+        let id: Id = env
+            .crypto()
+            .sha256(&(provider.clone(), nonce).to_xdr(&env))
+            .into();
         if env.storage().persistent().has(&id) {
             return Err(Error::AlreadyExists);
         }
@@ -187,7 +203,11 @@ impl TwoSeats {
             settled: false,
         };
         save(&env, &id, &booking);
-        Created { id: id.clone(), provider }.publish(&env);
+        Created {
+            id: id.clone(),
+            provider,
+        }
+        .publish(&env);
         Ok(id)
     }
 
@@ -195,7 +215,9 @@ impl TwoSeats {
         club.require_auth();
         let mut booking = load(&env, &id)?;
         open(&env, &booking)?;
-        if nominee == booking.provider || nominee == booking.a.club || nominee == booking.b.club
+        if nominee == booking.provider
+            || nominee == booking.a.club
+            || nominee == booking.b.club
             || nominee == env.current_contract_address()
             || booking.a.nominee.as_ref() == Some(&nominee)
             || booking.b.nominee.as_ref() == Some(&nominee)
@@ -207,11 +229,21 @@ impl TwoSeats {
             return Err(Error::AlreadyFunded);
         }
         let amount = seat.share;
-        token::TokenClient::new(&env, &Self::asset(env.clone()))
-            .transfer(&club, &env.current_contract_address(), &amount);
+        token::TokenClient::new(&env, &Self::asset(env.clone())).transfer(
+            &club,
+            &env.current_contract_address(),
+            &amount,
+        );
         seat.nominee = Some(nominee.clone());
         save(&env, &id, &booking);
-        Funded { id, slot, club, nominee, amount }.publish(&env);
+        Funded {
+            id,
+            slot,
+            club,
+            nominee,
+            amount,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -246,11 +278,19 @@ impl TwoSeats {
             return Err(Error::NotReady);
         }
         let amount = total(booking.a.share, booking.b.share)?;
-        token::TokenClient::new(&env, &Self::asset(env.clone()))
-            .transfer(&env.current_contract_address(), &provider, &amount);
+        token::TokenClient::new(&env, &Self::asset(env.clone())).transfer(
+            &env.current_contract_address(),
+            &provider,
+            &amount,
+        );
         booking.settled = true;
         save(&env, &id, &booking);
-        Settled { id, provider, amount }.publish(&env);
+        Settled {
+            id,
+            provider,
+            amount,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -271,11 +311,20 @@ impl TwoSeats {
             return Err(Error::AlreadyReclaimed);
         }
         let amount = seat.share;
-        token::TokenClient::new(&env, &Self::asset(env.clone()))
-            .transfer(&env.current_contract_address(), &club, &amount);
+        token::TokenClient::new(&env, &Self::asset(env.clone())).transfer(
+            &env.current_contract_address(),
+            &club,
+            &amount,
+        );
         seat.reclaimed = true;
         save(&env, &id, &booking);
-        Reclaimed { id, slot, club, amount }.publish(&env);
+        Reclaimed {
+            id,
+            slot,
+            club,
+            amount,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -291,7 +340,11 @@ impl TwoSeats {
         } else {
             Status::Open
         };
-        Ok(BookingView { booking, status, ledger_time })
+        Ok(BookingView {
+            booking,
+            status,
+            ledger_time,
+        })
     }
 }
 
@@ -334,3 +387,8 @@ fn club_seat<'a>(booking: &'a mut Booking, club: &Address) -> Result<(u32, &'a m
     }
 }
 
+#[cfg(test)]
+extern crate std;
+
+#[cfg(test)]
+mod tests;
