@@ -1,6 +1,6 @@
 use super::*;
 use soroban_sdk::{
-    IntoVal, TryFromVal, symbol_short,
+    IntoVal, TryFromVal,
     testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
     xdr,
 };
@@ -147,6 +147,10 @@ fn independent_clubs_and_learners_release_exact_native_payout() {
     client.fund(&other, &f.club_a, &f.learner_a);
     client.confirm_booking(&id, &f.provider);
     assert_eq!(client.get(&id).status, Status::Settled);
+    assert_eq!(
+        client.try_confirm_booking(&id, &f.provider),
+        Err(Ok(Error::AlreadySettled))
+    );
     f.assert_balances(INITIAL - 2 * A, INITIAL - B, A + B, A);
     f.env.ledger().set_timestamp(EXPIRY);
     assert_eq!(
@@ -193,4 +197,185 @@ fn both_refund_orders_work_at_cutoff() {
         client.reclaim(&id, second);
         f.assert_balances(INITIAL, INITIAL, 0, 0);
     }
+}
+
+#[test]
+fn funding_requires_the_exact_token_subinvocation() {
+    let f = Fixture::new();
+    let id = f.create(1);
+    let client = f.client();
+    f.env.set_auths(&[]);
+    assert!(client.try_fund(&id, &f.club_a, &f.learner_a).is_err());
+
+    let mut auth = MockAuth {
+        address: &f.club_a,
+        invoke: &MockAuthInvoke {
+            contract: &f.escrow,
+            fn_name: "fund",
+            args: (&id, &f.club_a, &f.learner_a).into_val(&f.env),
+            sub_invokes: &[],
+        },
+    };
+    assert!(
+        client
+            .mock_auths(&[auth.clone()])
+            .try_fund(&id, &f.club_a, &f.learner_a)
+            .is_err()
+    );
+    f.assert_balances(INITIAL, INITIAL, 0, 0);
+    assert_eq!(client.get(&id).booking.a.nominee, None);
+
+    let transfer = MockAuthInvoke {
+        contract: &f.asset,
+        fn_name: "transfer",
+        args: (&f.club_a, &f.escrow, A).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    let wrong_transfer = [MockAuthInvoke {
+        args: (&f.club_a, &f.escrow, A - 1).into_val(&f.env),
+        ..transfer.clone()
+    }];
+    let wrong_fund = MockAuthInvoke {
+        sub_invokes: &wrong_transfer,
+        ..auth.invoke.clone()
+    };
+    assert!(
+        client
+            .mock_auths(&[MockAuth {
+                address: &f.club_a,
+                invoke: &wrong_fund
+            }])
+            .try_fund(&id, &f.club_a, &f.learner_a)
+            .is_err()
+    );
+    f.assert_balances(INITIAL, INITIAL, 0, 0);
+    let invokes = [transfer];
+    let fund = MockAuthInvoke {
+        sub_invokes: &invokes,
+        ..auth.invoke.clone()
+    };
+    auth.invoke = &fund;
+    client
+        .mock_auths(&[auth])
+        .fund(&id, &f.club_a, &f.learner_a);
+    f.assert_balances(INITIAL - A, INITIAL, 0, A);
+}
+
+#[test]
+fn roles_replays_and_expired_actions_are_rejected() {
+    let f = Fixture::new();
+    let id = f.create(1);
+    let client = f.client().mock_all_auths();
+    assert_eq!(
+        client.try_fund(&id, &f.provider, &f.learner_a),
+        Err(Ok(Error::WrongRole))
+    );
+    assert_eq!(
+        client.try_fund(&id, &f.club_a, &f.club_b),
+        Err(Ok(Error::InvalidRoles))
+    );
+    assert_eq!(
+        client.try_accept(&id, &f.learner_a),
+        Err(Ok(Error::WrongRole))
+    );
+    assert_eq!(
+        client.try_confirm_booking(&id, &f.club_a),
+        Err(Ok(Error::WrongRole))
+    );
+    client.fund(&id, &f.club_a, &f.learner_a);
+    assert_eq!(
+        client.try_fund(&id, &f.club_a, &f.learner_b),
+        Err(Ok(Error::AlreadyFunded))
+    );
+    assert_eq!(
+        client.try_fund(&id, &f.club_b, &f.learner_a),
+        Err(Ok(Error::InvalidRoles))
+    );
+    client.accept(&id, &f.learner_a);
+    assert_eq!(
+        client.try_accept(&id, &f.learner_a),
+        Err(Ok(Error::AlreadyAccepted))
+    );
+    f.env.ledger().set_timestamp(EXPIRY);
+    assert_eq!(
+        client.try_accept(&id, &f.learner_a),
+        Err(Ok(Error::Expired))
+    );
+    assert_eq!(
+        client.try_fund(&id, &f.club_b, &f.learner_b),
+        Err(Ok(Error::Expired))
+    );
+    assert_eq!(
+        client.try_reclaim(&id, &f.club_b),
+        Err(Ok(Error::NotFunded))
+    );
+    assert_eq!(
+        client.try_reclaim(&id, &f.learner_a),
+        Err(Ok(Error::WrongRole))
+    );
+    client.reclaim(&id, &f.club_a);
+    f.assert_balances(INITIAL, INITIAL, 0, 0);
+}
+
+#[test]
+fn validates_creation_and_restores_state_after_failed_native_transfer() {
+    let f = Fixture::new();
+    let client = f.client().mock_all_auths();
+    let try_create = |a, b, start, expiry, nonce| {
+        client.try_create(
+            &f.provider,
+            &f.club_a,
+            &f.club_b,
+            &a,
+            &b,
+            &BytesN::from_array(&f.env, &[1; 32]),
+            &start,
+            &expiry,
+            &nonce,
+        )
+    };
+    for (a, b) in [(0, B), (-1, B), (i128::MAX, B), (i128::from(i64::MAX), 1)] {
+        assert_eq!(
+            try_create(a, b, 300, EXPIRY, 1),
+            Err(Ok(Error::InvalidAmount))
+        );
+    }
+    assert_eq!(
+        try_create(A, B, EXPIRY, EXPIRY, 1),
+        Err(Ok(Error::InvalidDates))
+    );
+    assert_eq!(try_create(A, B, 300, 100, 1), Err(Ok(Error::InvalidDates)));
+    assert_eq!(
+        try_create(A, B, 300, EXPIRY, 0),
+        Err(Ok(Error::InvalidNonce))
+    );
+    let id = try_create(INITIAL + 1, B, 300, EXPIRY, 1).unwrap().unwrap();
+    assert_eq!(
+        try_create(A, B, 300, EXPIRY, 1),
+        Err(Ok(Error::AlreadyExists))
+    );
+    assert!(client.try_fund(&id, &f.club_a, &f.learner_a).is_err());
+    assert_eq!(client.get(&id).booking.a.nominee, None);
+    f.assert_balances(INITIAL, INITIAL, 0, 0);
+}
+
+#[test]
+#[should_panic]
+fn refuses_to_deploy_on_another_network() {
+    let env = Env::default();
+    env.ledger().set_network_id([0; 32]);
+    env.register(TwoSeats, ());
+}
+
+#[test]
+fn creation_extends_persistent_booking_and_instance_ttl() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+
+    let f = Fixture::new();
+    let id = f.create(1);
+    f.env.as_contract(&f.escrow, || {
+        let storage = f.env.storage();
+        assert_eq!(storage.persistent().get_ttl(&id), storage.max_ttl());
+        assert_eq!(storage.instance().get_ttl(), storage.max_ttl());
+    });
 }
