@@ -23,3 +23,4 @@ The native Testnet XLM contract is `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RM
 
 TwoSeats deployment, real wallet signatures, public HTTPS and separate-device verification are **NOT VERIFIED**. There is no confirmed TwoSeats contract address, public app URL or actual transaction receipt to share yet.
 
+The typed client can be checked with `app/node_modules/.bin/tsc.cmd --project app/tsconfig.json`. The source binding comes from the compiled contract interface. Live CLI proof uses disposable Testnet accounts in the operating system credential store. Human wallet signatures use Varial on Testnet.

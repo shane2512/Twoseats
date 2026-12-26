@@ -4,7 +4,7 @@
 | --- | --- |
 | 0 Audit and setup | PASS |
 | 1 Soroban contract | PASS |
-| 2 Live Testnet proof | IN PROGRESS |
+| 2 Live Testnet proof | BLOCKED |
 | 3 Functional frontend | PENDING |
 | 4 Security, reliability and accessibility | PENDING |
 | 5 Design reference and refinement | PENDING |
@@ -24,7 +24,7 @@
 
 Public HTTPS and direct links, real wallet signing, five-role settlement, negative on-chain authorization, partial and independent expiry reclaim, exact balances and transaction hashes, reload and device handoff, mobile and keyboard accessibility, and production build are all NOT VERIFIED. No TwoSeats contract ID, deployment transaction, receipt hashes or public URL exist yet.
 
-Next step: prepare the typed Testnet client and obtain approval for the disposable-account deploy and signed proof.
+Next step: obtain approval to fund disposable Testnet CLI accounts and deploy. Then verify the booking and reclaim flows against confirmed ledger state and obtain real browser wallet consent.
 
 
 Phase 0 gate evidence: npm.cmd --prefix app ci --no-audit --no-fund and npm.cmd --prefix app ls --depth=0 completed successfully. The JS SDK independently derived the same native XLM address. Use $env:RUSTUP_TOOLCHAIN='1.99.1-x86_64-pc-windows-gnu' on this Windows host. Rust and the target are installed; an unrelated rustup self-update hit low free space on C:. Keep Cargo's dependency cache and builds on D:. Wallet presence and mobile signing are live gates, with Varial SDK 7.0.0 for desktop and WalletConnect project setup required for mobile.
@@ -45,3 +45,17 @@ Phase 0 gate evidence: npm.cmd --prefix app ci --no-audit --no-fund and npm.cmd 
   - 07c5d4f39c3dfac15b38a831c607b580870969e8 Exercise native XLM settlement and expiry in the Soroban host
   - 6f807a6e96585dc69270b9ab62a59dea05b3af4c Settle exact payouts and support independent cutoff reclaims
   - 29cada7cb31aa33c028ae1fa3f6099662957c2dc Model Testnet escrow terms and authorize deposits and seat acceptance
+
+
+- Phase 1 reproducibility/evidence commit: 91f96248b4041d8a70a9c8999ca6d46c1993897d.
+
+## Phase 2
+
+- Generated TypeScript bindings using app/node_modules/.bin/stellar-js.cmd generate --wasm .tools/wasm-target/wasm32v1-none/release/twoseats.wasm --output-dir .tools/sdk-bindings --contract-name TwoSeatsClient. Copied the generated client and types into the app. Implemented RPC simulation/prepare, Varial account and network checks, signature verification, submission and ledger polling with an unconfirmed state.
+- app/node_modules/.bin/tsc.cmd --project app/tsconfig.json passed. This checks the typed client. The app routes and production build are pending.
+- Blocked at the approval boundary before generating any keys, using Friendbot or submitting to Testnet. Approve local disposable account setup and Testnet deployment to run signed CLI proof. Real wallet consent is a separate verification.
+- No tests that depend on the deployment were run. There are no deployment, settlement or refund hashes, balance deltas or public URLs to record.
+- Phase 2 commits so far:
+  - d4d69cfec8244b53105ade0a4fb055fe1f5effee Distinguish rejected submissions from ledger failures
+  - 339333aeb6fbfec38dd50924c9908c42e90beb56 Prepare and track Testnet transactions signed by Varial
+  - 1fe41116a5a3ac04193d372a0f1eeeb6d6034052 Generate typed bindings from the verified escrow Wasm

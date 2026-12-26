@@ -7,3 +7,4 @@
 **/.stellar/
 **/.soroban/
 *.tsbuildinfo
+/contract/test_snapshots/

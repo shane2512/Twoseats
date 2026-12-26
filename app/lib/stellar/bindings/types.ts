@@ -127,4 +127,3 @@ export interface BookingView {
   status: Status;
 }
     export type ContractEvent = FundedEvent | CreatedEvent | SettledEvent | AcceptedEvent | ReclaimedEvent;
-    
