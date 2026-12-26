@@ -235,6 +235,50 @@ impl TwoSeats {
         Ok(())
     }
 
+    pub fn confirm_booking(env: Env, id: BytesN<32>, provider: Address) -> Result<(), Error> {
+        provider.require_auth();
+        let mut booking = load(&env, &id)?;
+        if provider != booking.provider {
+            return Err(Error::WrongRole);
+        }
+        open(&env, &booking)?;
+        if !booking.a.accepted || !booking.b.accepted {
+            return Err(Error::NotReady);
+        }
+        let amount = total(booking.a.share, booking.b.share)?;
+        token::TokenClient::new(&env, &Self::asset(env.clone()))
+            .transfer(&env.current_contract_address(), &provider, &amount);
+        booking.settled = true;
+        save(&env, &id, &booking);
+        Settled { id, provider, amount }.publish(&env);
+        Ok(())
+    }
+
+    pub fn reclaim(env: Env, id: BytesN<32>, club: Address) -> Result<(), Error> {
+        club.require_auth();
+        let mut booking = load(&env, &id)?;
+        if booking.settled {
+            return Err(Error::AlreadySettled);
+        }
+        if env.ledger().timestamp() < booking.expiry {
+            return Err(Error::BeforeExpiry);
+        }
+        let (slot, seat) = club_seat(&mut booking, &club)?;
+        if seat.nominee.is_none() {
+            return Err(Error::NotFunded);
+        }
+        if seat.reclaimed {
+            return Err(Error::AlreadyReclaimed);
+        }
+        let amount = seat.share;
+        token::TokenClient::new(&env, &Self::asset(env.clone()))
+            .transfer(&env.current_contract_address(), &club, &amount);
+        seat.reclaimed = true;
+        save(&env, &id, &booking);
+        Reclaimed { id, slot, club, amount }.publish(&env);
+        Ok(())
+    }
+
     pub fn get(env: Env, id: BytesN<32>) -> Result<BookingView, Error> {
         let booking = load(&env, &id)?;
         let ledger_time = env.ledger().timestamp();
@@ -289,3 +333,4 @@ fn club_seat<'a>(booking: &'a mut Booking, club: &Address) -> Result<(u32, &'a m
         Err(Error::WrongRole)
     }
 }
+
