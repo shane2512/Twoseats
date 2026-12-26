@@ -1,0 +1,9 @@
+.tools/
+**/target/
+**/node_modules/
+**/.next/
+**/.env*
+!**/.env.example
+**/.stellar/
+**/.soroban/
+*.tsbuildinfo
