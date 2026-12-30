@@ -19,4 +19,4 @@ Phase 2 used five local Testnet identities. The recorded settlement transferred 
 | Obsolete for v2 | Club-funded mentor clinic, provider confirmation, learner nominations and v1 transaction evidence | Retain for v1 recovery and history, never label as v2 proof. |
 | Unverified | v2 contract, live six-role voucher, private profile backend, browser wallets, mobile, public HTTPS | All remain open. |
 
-No production frontend or profile backend is present. The only existing screen is a local wallet proof page. No v2 IDs or deployment exist.
+At the initial audit there was no production frontend or profile backend, and the existing screen was a local wallet proof page. Subsequent v2 deployment and implementation evidence is maintained in BUILD_REPORT.md.

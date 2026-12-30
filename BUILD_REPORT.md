@@ -1,5 +1,20 @@
 ﻿# TwoSeats build report
 
+## Current v2 phase status
+
+| Phase | Status |
+| --- | --- |
+| 0 Migration audit | PASS |
+| 1 Contract adaptation | PASS locally, archival restoration remains unverified |
+| 2 Testnet proof | PARTIAL, browser wallet signature pending |
+| 3 Functional frontend | PARTIAL, real browser role flows pending |
+| 4 Security and accessibility | PARTIAL, device and browser verification pending |
+| 5 Inspiration redesign | NOT STARTED, Shane's video required at gate |
+| 6 Public release | NOT STARTED |
+| 7 Final audit | NOT STARTED |
+
+The table below records the prior v1 project state at its earlier checkpoint.
+
 | Phase | Status |
 | --- | --- |
 | 0 Audit and setup | PASS |
