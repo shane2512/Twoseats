@@ -82,6 +82,23 @@ pub struct Pair {
 }
 
 #[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum VoucherStatus {
+    Unlocked,
+    Redeemed,
+    Expired,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Voucher {
+    pub pair: Pair,
+    pub vendor: Address,
+    pub amount: i128,
+    pub expiry: u64,
+    pub status: VoucherStatus,
+}
+#[contracttype]
 #[derive(Clone)]
 enum Key {
     Event(Id),
@@ -551,6 +568,27 @@ impl TwoSeatsV2 {
         save(&env, &key, &event);
         emit(&env, "reclaim", &event_id, (event.organizer, amount));
         Ok(())
+    }
+    pub fn read_voucher(env: Env, event_id: Id, voucher_id: Id) -> Result<Voucher, Error> {
+        let event: Event = load(&env, &Key::Event(event_id.clone()))?;
+        let pair: Pair = load(&env, &Key::Pair(event_id, voucher_id))?;
+        if pair.status != PairStatus::Accepted {
+            return Err(Error::State);
+        }
+        let status = if pair.redeemed {
+            VoucherStatus::Redeemed
+        } else if env.ledger().timestamp() >= event.expires_at {
+            VoucherStatus::Expired
+        } else {
+            VoucherStatus::Unlocked
+        };
+        Ok(Voucher {
+            pair,
+            vendor: event.vendor,
+            amount: event.price,
+            expiry: event.expires_at,
+            status,
+        })
     }
     pub fn read_event(env: Env, event_id: Id) -> Result<Event, Error> {
         load(&env, &Key::Event(event_id))

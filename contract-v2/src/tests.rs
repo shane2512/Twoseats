@@ -368,3 +368,80 @@ fn cannot_deploy_on_wrong_network() {
     env.ledger().set_network_id([0; 32]);
     env.register(TwoSeatsV2, ());
 }
+
+#[test]
+fn event_and_membership_ttl_are_extended() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+    let f = Fixture::new();
+    f.onboard();
+    f.env.as_contract(&f.contract, || {
+        let store = f.env.storage();
+        assert_eq!(
+            store.persistent().get_ttl(&Key::Event(f.event.clone())),
+            store.max_ttl()
+        );
+        assert_eq!(
+            store
+                .persistent()
+                .get_ttl(&Key::Member(f.event.clone(), f.alice.clone())),
+            store.max_ttl()
+        );
+        assert_eq!(store.instance().get_ttl(), store.max_ttl());
+    });
+}
+
+#[test]
+fn unapproved_members_and_inactive_events_cannot_pair() {
+    let f = Fixture::new();
+    let c = f.client();
+    let meta = BytesN::from_array(&f.env, &[2; 32]);
+    let a = c.register_community(&f.event, &f.admin_a, &meta);
+    let b = c.register_community(&f.event, &f.admin_b, &meta);
+    c.approve_community(&f.event, &a);
+    c.approve_community(&f.event, &b);
+    c.request_join(&f.event, &a, &f.alice);
+    c.request_join(&f.event, &b, &f.bob);
+    c.approve_member(&f.event, &a, &f.alice);
+    assert_eq!(
+        c.try_propose_pair(&f.event, &f.alice, &f.bob, &1, &180),
+        Err(Ok(Error::Invalid))
+    );
+    c.approve_member(&f.event, &b, &f.bob);
+    f.env.ledger().set_timestamp(200);
+    assert_eq!(
+        c.try_propose_pair(&f.event, &f.alice, &f.bob, &1, &200),
+        Err(Ok(Error::Expired))
+    );
+    assert_eq!(c.try_fund_event(&f.event, &1), Err(Ok(Error::Expired)));
+}
+
+#[test]
+fn wrong_vendor_signature_cannot_redeem() {
+    use soroban_sdk::{
+        IntoVal,
+        testutils::{MockAuth, MockAuthInvoke},
+    };
+    let f = Fixture::new();
+    let c = f.client();
+    f.onboard();
+    c.fund_event(&f.event, &10_000_000);
+    let id = c.propose_pair(&f.event, &f.alice, &f.bob, &1, &180);
+    c.accept_pair(&f.event, &id);
+    let invoke = MockAuthInvoke {
+        contract: &f.contract,
+        fn_name: "redeem",
+        args: (&f.event, &id).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    f.env.set_auths(&[]);
+    assert!(
+        c.mock_auths(&[MockAuth {
+            address: &f.admin_a,
+            invoke: &invoke
+        }])
+        .try_redeem(&f.event, &id)
+        .is_err()
+    );
+    assert_eq!(c.read_event(&f.event).reserved, 10_000_000);
+    assert!(!c.read_pair(&f.event, &id).redeemed);
+}
