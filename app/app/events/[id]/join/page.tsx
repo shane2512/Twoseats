@@ -1,6 +1,9 @@
 "use client";
 
 import { use, useCallback, useEffect, useState } from "react";
+import { Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Api, Server } from "@stellar/stellar-sdk/rpc";
+import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../../../lib/stellar/client";
 import type { Community, Member } from "../../../../lib/stellar/v2/types";
 import { client, eventId } from "../../../../lib/stellar/v2-client";
 import { json, signIn } from "../../../../lib/stellar/session";
@@ -19,11 +22,15 @@ export default function Join({params}: {params:Promise<{id:string}>}) {
   const [status,setStatus]=useState("");
   const [recent,setRecent]=useState<{id:string;name:string;approved:boolean}[]>([]);
   useEffect(()=>{void fetch("/api/events/"+id+"/communities",{cache:"no-store"}).then(r=>{if(!r.ok) throw new Error(); return r.json();}).then(data=>setRecent(data.communities || [])).catch(()=>setStatus("Recent communities are unavailable. Use a community ID."));},[id]);
-  const refresh=useCallback(async()=>{
-    if (!address) return;
-    setMember((await client().read_member({event_id:eventId(id),attendee:address})).result.unwrap());
-  },[id,address]);
-  async function connect() {
+  const refresh=useCallback(async(hash:string)=>{
+    const result=await new Server(TESTNET_RPC,{timeout:10000}).getTransaction(hash);
+    if(result.status!==Api.GetTransactionStatus.SUCCESS) throw new Error("Could not verify membership transaction.");
+    const envelope=TransactionBuilder.fromXdr(result.envelopeXdr.toXdr("base64"),TESTNET_PASSPHRASE);
+    if (!(envelope instanceof Transaction)) throw new Error("Unexpected transaction.");
+    const saved=(await client().read_member({event_id:eventId(id),attendee:envelope.source})).result.unwrap();
+    setAddress(envelope.source);
+    setMember(saved);
+  },[id]);  async function connect() {
     try {
       const account=await signIn();
       setAddress(account);

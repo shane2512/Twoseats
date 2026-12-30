@@ -29,6 +29,6 @@
     "start": "next start",
     "lint": "eslint app lib",
     "typecheck": "tsc --noEmit",
-    "test:unit": "tsc --ignoreConfig lib/server/auth.ts lib/server/profiles.ts lib/server/metadata-store.ts lib/stellar/v2-client.ts --target ES2022 --module ESNext --moduleResolution Bundler --types node --typeRoots node_modules/@types --skipLibCheck --rootDir lib --outDir .test-build && node tests/auth.cjs && node tests/metadata.cjs && node tests/metadata-store.cjs && node tests/profiles.cjs && node tests/amount.cjs"
+    "test:unit": "tsc --ignoreConfig lib/server/services.ts lib/server/auth.ts lib/server/profiles.ts lib/server/metadata-store.ts lib/stellar/v2-client.ts --target ES2022 --module ESNext --moduleResolution Bundler --types node --typeRoots node_modules/@types --skipLibCheck --rootDir lib --outDir .test-build && node tests/auth.cjs && node tests/metadata.cjs && node tests/metadata-store.cjs && node tests/profiles.cjs && node tests/amount.cjs && node tests/db-binding.cjs"
   }
 }

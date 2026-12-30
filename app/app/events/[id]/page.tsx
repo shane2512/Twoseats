@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import Communities from "../../components/communities";
 import ShareEvent from "../../components/share-event";
 import { Server } from "@stellar/stellar-sdk/rpc";
@@ -13,6 +14,7 @@ function xlm(stroops: bigint) {
 export default async function EventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[a-f0-9]{64}$/i.test(id)) return <main><h1>Invalid event ID</h1><p>Check the link with your organizer.</p></main>;
+  if (id !== id.toLowerCase()) redirect("/events/" + id.toLowerCase());
   const contractId = process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID;
   if (!contractId) return <main><h1>Event unavailable</h1><p>The Testnet contract is not configured.</p></main>;
   try {

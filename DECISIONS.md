@@ -21,3 +21,12 @@
 - [Next.js dynamic routes](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes)
 
 Mobile Varial signing uses WalletConnect on stellar:testnet. The official path requires a project ID. Verify this on a separate phone before claiming mobile signing; setup can wait until the first mobile signing gate.
+
+## v2 migration
+
+- Keep v1 deployed escrow and source untouched. The event and voucher schema is implemented in a separate package and Testnet contract. Pair and voucher share one ID, with a voucher valid only after the pair reaches accepted state.
+- On Testnet, the event contract is CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVWOUPV with Wasm hash 7056ae08e79c14a62a8baa9fb207d565588faa0fab43f8d3f5139f32b3724640. Client transaction preparation and signing verify both the Testnet passphrase and configured deployed Wasm hash.
+- Use SQLite on an explicitly configured persistent path for public hash-addressed metadata and private profiles. Bind each database to the exact configured origin and contract to prevent cross-deployment session/profile confusion. Use SEP-53 signed, expiring, nonce-bound wallet challenges and HttpOnly, SameSite cookies. A production host must provide persistent storage and HTTPS. SQLite is a single-node choice; multi-node deployment requires a shared transactional backend.
+- Public discovery queries recent actual chain events, with a bounded 10,000-ledger window and an ID lookup for older entries. Community and member lists are similarly bounded and expose direct-ID fallback. They are not a complete historical index.
+- Matching reads only opted-in profile records and rechecks current chain membership and voucher use. Interests and availability stay off chain. This does not prove identity or guard against multiple accounts controlled by one person.
+- The existing Varial extension adapter supports desktop wallet signing. Mobile WalletConnect integration and a project ID remain unresolved. The requested Phase 5 visual inspiration gate remains mandatory.

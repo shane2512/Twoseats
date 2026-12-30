@@ -1,0 +1,15 @@
+const assert=require("node:assert/strict");
+const {spawnSync}=require("node:child_process");
+const {randomBytes}=require("node:crypto");
+const path=require("node:path");
+const {unlinkSync}=require("node:fs");
+const db=path.resolve(__dirname,"../../.tools","binding-test-"+randomBytes(8).toString("hex")+".db");
+const modulePath=path.resolve(__dirname,"../.test-build/server/services.js");
+const script="require(process.argv[1]).services()";
+const env={...process.env,TWOSEATS_DB_PATH:db,NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID:"CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVWOUPV"};
+const run=origin=>spawnSync(process.execPath,["-e",script,modulePath],{encoding:"utf8",env:{...env,TWOSEATS_ORIGIN:origin}});
+assert.equal(run("https://first.example").status,0);
+const mismatch=run("https://second.example");
+assert.notEqual(mismatch.status,0);
+assert.match(mismatch.stderr,/deployment binding/);
+unlinkSync(db);
