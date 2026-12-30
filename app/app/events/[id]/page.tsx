@@ -1,0 +1,32 @@
+import { Client } from "../../../lib/stellar/v2/client";
+import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../../lib/stellar/client";
+
+function xlm(stroops: bigint) {
+  return (stroops / 10_000_000n).toString() + "." + (stroops % 10_000_000n).toString().padStart(7, "0") + " test XLM";
+}
+
+export default async function EventPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[a-f0-9]{64}$/i.test(id)) return <main><h1>Invalid event ID</h1><p>Check the link with your organizer.</p></main>;
+  const contractId = process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID;
+  if (!contractId) return <main><h1>Event unavailable</h1><p>The Testnet contract is not configured.</p></main>;
+  try {
+    const client = new Client({contractId, networkPassphrase: TESTNET_PASSPHRASE, rpcUrl: TESTNET_RPC});
+    const tx = await client.read_event({event_id: Buffer.from(id, "hex")});
+    const event = tx.result.unwrap();
+    return <main><h1>Event details</h1>
+      <p>Public event description is unavailable until its metadata can be verified.</p>
+      <dl><dt>Event ID</dt><dd className="address">{id}</dd>
+        <dt>Organizer</dt><dd className="address">{event.organizer}</dd>
+        <dt>Vendor</dt><dd className="address">{event.vendor}</dd>
+        <dt>Voucher price</dt><dd>{xlm(event.price)}</dd>
+        <dt>Available sponsorship</dt><dd>{xlm(event.available)}</dd>
+        <dt>Reserved</dt><dd>{xlm(event.reserved)}</dd>
+        <dt>Event opens</dt><dd>{new Date(Number(event.opens_at) * 1000).toUTCString()}</dd>
+        <dt>Event closes</dt><dd>{new Date(Number(event.expires_at) * 1000).toUTCString()}</dd>
+      </dl><p>Attendees pay no service price. Wallet network fees may apply.</p>
+    </main>;
+  } catch {
+    return <main><h1>Event unavailable</h1><p>We could not read this event from Testnet. Check the ID and try again.</p></main>;
+  }
+}
