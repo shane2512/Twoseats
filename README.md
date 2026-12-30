@@ -35,6 +35,8 @@ An unfunded event was created using a real Varial browser signature in [this con
 
 Event creation through the local consumer application was also confirmed in [this Testnet transaction](https://stellar.expert/explorer/testnet/tx/c2ea6f7fc2013dc29215d31f35beb2a18e2758c83eac3c397da295996d07ea64); it was created with zero funding.
 
+The local app was subsequently used with six distinct wallets to fund event `67383e8376ebe84cb10ca1af4a59f4436d4bf94a208f72aaa981f18e51bd9924`, approve communities and attendees, consent to voucher `cc4e0238ec2cae975907146688843b9c2fbed79b2b2d12a708bac5186b1904be`, and [redeem 1 test XLM](https://stellar.expert/explorer/testnet/tx/92e6cb000da38cb8a10c55de1a9a1eaba339d6bebaf71cd328a20990c9c60939). The vendor balance change, accounting for the network fee, verified the exact payout. This was one laptop; device and public deployment checks remain open.
+
 ## Run the v2 application locally
 
 Use Node 26.12.1 and npm 11.11.0. Install packages with `npm.cmd --prefix app ci`. Copy the root `.env.example` to `app/.env.local` and set the following values for the local Testnet deployment:
