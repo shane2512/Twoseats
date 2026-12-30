@@ -1,5 +1,6 @@
 import { Client } from "../../../lib/stellar/v2/client";
 import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../../lib/stellar/client";
+import { services } from "../../../lib/server/services";
 
 function xlm(stroops: bigint) {
   return (stroops / 10_000_000n).toString() + "." + (stroops % 10_000_000n).toString().padStart(7, "0") + " test XLM";
@@ -14,8 +15,13 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
     const client = new Client({contractId, networkPassphrase: TESTNET_PASSPHRASE, rpcUrl: TESTNET_RPC});
     const tx = await client.read_event({event_id: Buffer.from(id, "hex")});
     const event = tx.result.unwrap();
-    return <main><h1>Event details</h1>
-      <p>Public event description is unavailable until its metadata can be verified.</p>
+    let details;
+    try {
+      const value = await services().metadata.get(Buffer.from(event.terms).toString("hex"));
+      if (value?.kind === "event" && value.opensAt === event.opens_at.toString() && value.expiresAt === event.expires_at.toString()) details = value;
+    } catch { /* Event data remains available when metadata storage is offline. */ }
+    return <main><h1>{details?.title || "Event details"}</h1>
+      <p>{details?.description || "Public event description is unavailable until its metadata can be verified."}</p>
       <dl><dt>Event ID</dt><dd className="address">{id}</dd>
         <dt>Organizer</dt><dd className="address">{event.organizer}</dd>
         <dt>Vendor</dt><dd className="address">{event.vendor}</dd>
