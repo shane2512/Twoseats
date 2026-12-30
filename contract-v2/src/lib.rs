@@ -608,3 +608,6 @@ impl TwoSeatsV2 {
 extern crate std;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod wasm_tests;
