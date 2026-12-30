@@ -11,12 +11,17 @@ export default function ReviewCommunity({params}: {params:Promise<{id:string}>})
   const [communityId,setCommunityId]=useState("");
   const [community,setCommunity]=useState<Community>();
   const [error,setError]=useState("");
+  const [recent,setRecent]=useState<{id:string;name:string;approved:boolean}[]>([]);
+  useEffect(()=>{
+    void fetch("/api/events/"+id+"/communities",{cache:"no-store"}).then(r=>r.json()).then(data=>setRecent(data.communities || [])).catch(()=>{});
+  },[id]);
   useEffect(()=>{void client().read_event({event_id:eventId(id)}).then(tx=>setEvent(tx.result.unwrap())).catch(()=>setError("Could not load event."));},[id]);
   const refresh=useCallback(async()=>{
     const record=(await client().read_community({event_id:eventId(id),id:eventId(communityId.trim().toLowerCase())})).result.unwrap();
     setCommunity(record);
   },[id,communityId]);
   return <main><h1>Review a community</h1><p>Enter the community ID shared by its admin. A wallet approval does not verify identity.</p>
+    {recent.length>0 && <section><h2>Recent registrations</h2><ul>{recent.map(item=><li key={item.id}><button onClick={()=>{setCommunityId(item.id);setCommunity(undefined);}}>{item.name} - {item.approved?"Approved":"Pending"}</button></li>)}</ul><p>Older registrations can be opened by ID.</p></section>}
     <label htmlFor="community-id">Community ID</label><input id="community-id" value={communityId} onChange={e=>{setCommunityId(e.target.value);setCommunity(undefined);}} />
     <button onClick={()=>void refresh().catch(()=>setError("Community could not be found."))}>Look up community</button>
     {community && event && <><p>Admin: {community.admin}</p><p>Status: {community.approved?"Approved":"Awaiting approval"}</p>

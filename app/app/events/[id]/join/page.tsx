@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useCallback, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import type { Community, Member } from "../../../../lib/stellar/v2/types";
 import { client, eventId } from "../../../../lib/stellar/v2-client";
 import { json, signIn } from "../../../../lib/stellar/session";
@@ -17,6 +17,8 @@ export default function Join({params}: {params:Promise<{id:string}>}) {
   const [availability,setAvailability]=useState("");
   const [optedIn,setOptedIn]=useState(false);
   const [status,setStatus]=useState("");
+  const [recent,setRecent]=useState<{id:string;name:string;approved:boolean}[]>([]);
+  useEffect(()=>{void fetch("/api/events/"+id+"/communities",{cache:"no-store"}).then(r=>r.json()).then(data=>setRecent(data.communities || [])).catch(()=>{});},[id]);
   const refresh=useCallback(async()=>{
     if (!address) return;
     setMember((await client().read_member({event_id:eventId(id),attendee:address})).result.unwrap());
@@ -54,6 +56,7 @@ export default function Join({params}: {params:Promise<{id:string}>}) {
 
   return <main><h1>Join and create your profile</h1>
     <p>Your community approves your request. Your profile is visible only to eligible members who opt in.</p>
+    {recent.some(item=>item.approved) && <section><h2>Approved communities</h2><ul>{recent.filter(item=>item.approved).map(item=><li key={item.id}><button onClick={()=>{setCommunityId(item.id);setCommunity(undefined);}}>{item.name}</button></li>)}</ul><p>Older communities can be opened by ID.</p></section>}
     <label htmlFor="community-id">Approved community ID</label><input id="community-id" value={communityId} onChange={e=>{setCommunityId(e.target.value);setCommunity(undefined);}}/>
     <button onClick={()=>void client().read_community({event_id:eventId(id),id:eventId(communityId.trim().toLowerCase())}).then(tx=>setCommunity(tx.result.unwrap())).catch(()=>setStatus("Community could not be found."))}>Find community</button>
     {community && <><p>Admin: {community.admin}. Status: {community.approved?"Approved":"Awaiting approval"}.</p>

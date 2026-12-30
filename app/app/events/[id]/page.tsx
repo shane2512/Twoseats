@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Communities from "../../components/communities";
 import { Client } from "../../../lib/stellar/v2/client";
 import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../../lib/stellar/client";
 import { services } from "../../../lib/server/services";
@@ -36,6 +37,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         <Link href={"/events/" + id + "/communities/new"}>Register a community</Link>
         <Link href={"/events/" + id + "/manage"}>Manage event</Link>
       </div>
+      <Communities eventId={id.toLowerCase()} />
     </main>;
   } catch {
     return <main><h1>Event unavailable</h1><p>We could not read this event from Testnet. Check the ID and try again.</p></main>;

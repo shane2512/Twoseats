@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useState } from "react";
 import type { Community, Member } from "../../../../../../lib/stellar/v2/types";
 import { client, eventId } from "../../../../../../lib/stellar/v2-client";
+import { json, signIn } from "../../../../../../lib/stellar/session";
 import TransactionAction from "../../../../../components/transaction-action";
 
 export default function Members({params}: {params:Promise<{id:string;communityId:string}>}) {
@@ -11,6 +12,7 @@ export default function Members({params}: {params:Promise<{id:string;communityId
   const [attendee,setAttendee]=useState("");
   const [member,setMember]=useState<Member>();
   const [error,setError]=useState("");
+  const [recent,setRecent]=useState<{address:string;approved:boolean}[]>([]);
   useEffect(()=>{void client().read_community({event_id:eventId(id),id:eventId(communityId)}).then(tx=>setCommunity(tx.result.unwrap())).catch(()=>setError("Could not load community."));},[id,communityId]);
   const rejected=useCallback(async()=>setMember(undefined),[]);
   const refresh=useCallback(async()=>{
@@ -20,6 +22,14 @@ export default function Members({params}: {params:Promise<{id:string;communityId
   },[id,attendee]);
   return <main><h1>Manage community members</h1><p>Enter the requesting wallet shared by the attendee.</p>
     {community && <p>Community admin: {community.admin}. Status: {community.approved?"Approved":"Awaiting organizer approval"}.</p>}
+    <button onClick={()=>void (async()=>{
+      try {
+        await signIn();
+        const data=await json(await fetch("/api/events/"+id+"/communities/"+communityId+"/members",{cache:"no-store"}));
+        setRecent(data.members);
+      } catch(error) {setError(error instanceof Error?error.message:"Could not load requests.");}
+    })()}>Connect admin wallet and load recent requests</button>
+    {recent.length>0 && <section><h2>Recent requests</h2><ul>{recent.map(item=><li key={item.address}><button onClick={()=>{setAttendee(item.address);setMember(undefined);}}>{item.address} - {item.approved?"Approved":"Pending"}</button></li>)}</ul><p>Older requests can be opened by wallet address.</p></section>}
     <label htmlFor="attendee">Attendee wallet</label><input id="attendee" value={attendee} onChange={e=>{setAttendee(e.target.value);setMember(undefined);}}/>
     <button onClick={()=>void refresh().catch(()=>setError("Membership request could not be found."))}>Find request</button>
     {community && member && <><p>Membership status: {member.approved?"Approved":"Pending"}.</p>
