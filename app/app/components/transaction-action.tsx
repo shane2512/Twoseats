@@ -89,7 +89,7 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
 
   return <section>
     {!review && <button disabled={busy || !!hash} onClick={()=>void reviewTransaction()}>{label}</button>}
-    {review && !hash && <div><p>{review.summary}</p><p>Account: {review.account}</p><p>Network: Stellar Testnet</p><p>Maximum fee: {review.fee} stroops</p><button disabled={busy} onClick={()=>void submit()}>Sign and submit</button></div>}
+    {review && !hash && <div><p>{review.summary}</p><p>Account: {review.account}</p><p>Network: Stellar Testnet</p><p>Maximum fee: {review.fee} stroops</p><button disabled={busy} onClick={()=>void submit()}>Sign and submit</button>{" "}<button disabled={busy} onClick={()=>{setReview(undefined);setMessage("Review cancelled. Nothing was submitted.");}}>Cancel review</button></div>}
     <p role="status">{message}</p>
     {hash && <a href={"https://stellar.expert/explorer/testnet/tx/" + hash}>View transaction</a>}
   </section>;

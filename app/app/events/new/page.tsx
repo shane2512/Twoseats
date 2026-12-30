@@ -24,7 +24,7 @@ function amount(value: string) {
 
 type Review = {
   tx: Awaited<ReturnType<Client["create_event"]>>;
-  organizer: string; vendor: string; fee: string; price: string; expiry: string;
+  organizer: string; vendor: string; fee: string; price: string; title:string; description:string; start:string; expiry: string;
 };
 
 export default function NewEvent() {
@@ -101,7 +101,7 @@ export default function NewEvent() {
       tx.result.unwrap();
       const envelope = TransactionBuilder.fromXdr(tx.toXdr(), TESTNET_PASSPHRASE);
       if (!(envelope instanceof Transaction)) throw new Error("Unexpected transaction.");
-      setReview({tx,organizer,vendor:vendor.trim(),fee:envelope.fee,price,expiry:terms.expiresAt});
+      setReview({tx,organizer,vendor:vendor.trim(),fee:envelope.fee,price,title:terms.title,description:terms.description,start:terms.opensAt,expiry:terms.expiresAt});
       setStatus("Review the event before signing.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message || "Could not prepare the event." : "Could not prepare the event.");
@@ -138,19 +138,21 @@ export default function NewEvent() {
 
   return <main><h1>Create an event</h1><p>These details are public. Keep contact and meeting information private.</p><p>First sign in with your wallet to save the details. You can review the fee before signing the event transaction.</p>
     <form onSubmit={event => {event.preventDefault(); void prepare();}}>
-      <label htmlFor="title">Event name</label><input id="title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={100} required disabled={busy || !!hash} />
-      <label htmlFor="description">Description</label><textarea id="description" value={description} onChange={e=>setDescription(e.target.value)} maxLength={500} required disabled={busy || !!hash} />
-      <label htmlFor="start">Starts in your local time</label><input id="start" type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required disabled={busy || !!hash} />
-      <label htmlFor="end">Ends in your local time</label><input id="end" type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required disabled={busy || !!hash} />
-      <label htmlFor="vendor">Vendor Stellar wallet</label><input id="vendor" value={vendor} onChange={e=>setVendor(e.target.value)} required disabled={busy || !!hash} />
-      <label htmlFor="price">Price per voucher in test XLM</label><input id="price" inputMode="decimal" value={price} onChange={e=>setPrice(e.target.value)} required disabled={busy || !!hash} />
-      <button disabled={busy || !!hash} type="submit">Connect wallet and review</button>
+      <label htmlFor="title">Event name</label><input id="title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={100} required disabled={busy || !!hash || !!review} />
+      <label htmlFor="description">Description</label><textarea id="description" value={description} onChange={e=>setDescription(e.target.value)} maxLength={500} required disabled={busy || !!hash || !!review} />
+      <label htmlFor="start">Starts in your local time</label><input id="start" type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required disabled={busy || !!hash || !!review} />
+      <label htmlFor="end">Ends in your local time</label><input id="end" type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required disabled={busy || !!hash || !!review} />
+      <label htmlFor="vendor">Vendor Stellar wallet</label><input id="vendor" value={vendor} onChange={e=>setVendor(e.target.value)} required disabled={busy || !!hash || !!review} />
+      <label htmlFor="price">Price per voucher in test XLM</label><input id="price" inputMode="decimal" value={price} onChange={e=>setPrice(e.target.value)} required disabled={busy || !!hash || !!review} />
+      <button disabled={busy || !!hash || !!review} type="submit">Connect wallet and review</button>
     </form>
     {review && !hash && <section aria-label="Review event"><h2>Review before signing</h2>
+      <p>Event: {review.title}</p><p>Description: {review.description}</p>
       <p>Network: Stellar Testnet. Organizer: {review.organizer}</p><p>Vendor: {review.vendor}</p>
       <p>Voucher price: {review.price} test XLM. Funding now: 0 XLM.</p><p>Maximum fee: {review.fee} stroops.</p>
+      <p>Starts: {new Date(Number(review.start)*1000).toUTCString()}</p>
       <p>Cutoff: {new Date(Number(review.expiry)*1000).toUTCString()}</p>
-      <button disabled={busy} onClick={()=>void submit()}>Sign and create event</button>
+      <button disabled={busy} onClick={()=>void submit()}>Sign and create event</button>{" "}<button disabled={busy} onClick={()=>{setReview(undefined);setStatus("Review cancelled. No event was submitted.");}}>Cancel review</button>
     </section>}
     <p role="status">{status}</p>
     {hash && <p><a href={"https://stellar.expert/explorer/testnet/tx/"+hash}>View transaction</a></p>}
