@@ -20,6 +20,9 @@ struct Fixture {
 }
 impl Fixture {
     fn new() -> Self {
+        Self::make(false)
+    }
+    fn make(wasm: bool) -> Self {
         let env = Env::default();
         env.ledger().set_network_id(
             env.crypto()
@@ -30,7 +33,13 @@ impl Fixture {
                 .to_array(),
         );
         env.ledger().set_timestamp(100);
-        let contract = env.register(TwoSeatsV2, ());
+        let contract = if wasm {
+            let path = std::env::var("TWOSEATS_V2_WASM").expect("Set TWOSEATS_V2_WASM");
+            let code = std::fs::read(path).expect("Read Wasm");
+            env.register(code.as_slice(), ())
+        } else {
+            env.register(TwoSeatsV2, ())
+        };
         let native = env
             .host()
             .invoke_function(xdr::HostFunction::CreateContract(xdr::CreateContractArgs {
@@ -443,5 +452,61 @@ fn wrong_vendor_signature_cannot_redeem() {
         .is_err()
     );
     assert_eq!(c.read_event(&f.event).reserved, 10_000_000);
+    assert!(!c.read_pair(&f.event, &id).redeemed);
+}
+
+#[test]
+fn compiled_wasm_funds_accepts_redeems_and_refunds() {
+    let f = Fixture::make(true);
+    let c = f.client();
+    f.onboard();
+    c.fund_event(&f.event, &30_000_000);
+    let id = c.propose_pair(&f.event, &f.alice, &f.bob, &1, &180);
+    assert_eq!(c.read_event(&f.event).reserved, 0);
+    assert!(c.try_redeem(&f.event, &id).is_err());
+    c.accept_pair(&f.event, &id);
+    assert_eq!(c.read_event(&f.event).reserved, 10_000_000);
+    c.redeem(&f.event, &id);
+    assert_eq!(
+        token::Client::new(&f.env, &f.asset).balance(&f.vendor),
+        10_000_000
+    );
+    assert!(c.try_redeem(&f.event, &id).is_err());
+    f.env.ledger().set_timestamp(200);
+    c.reclaim(&f.event);
+    let event = c.read_event(&f.event);
+    assert_eq!(
+        (event.funded, event.paid, event.refunded, event.reserved),
+        (30_000_000, 10_000_000, 20_000_000, 0)
+    );
+    assert_eq!(token::Client::new(&f.env, &f.asset).balance(&f.contract), 0);
+}
+
+#[test]
+fn checked_sum_and_proposal_cutoff_are_enforced() {
+    assert_eq!(sum(i128::from(i64::MAX), 1), Err(Error::Overflow));
+    assert_eq!(sum(i128::MAX, 1), Err(Error::Overflow));
+    let f = Fixture::new();
+    let c = f.client();
+    f.onboard();
+    c.fund_event(&f.event, &10_000_000);
+    let id = c.propose_pair(&f.event, &f.alice, &f.bob, &1, &150);
+    f.env.ledger().set_timestamp(150);
+    assert_eq!(c.try_accept_pair(&f.event, &id), Err(Ok(Error::State)));
+    assert_eq!(c.read_event(&f.event).available, 10_000_000);
+}
+
+#[test]
+fn failed_vendor_transfer_rolls_back_redemption() {
+    let f = Fixture::new();
+    let c = f.client();
+    f.onboard();
+    c.fund_event(&f.event, &10_000_000);
+    let id = c.propose_pair(&f.event, &f.alice, &f.bob, &1, &180);
+    c.accept_pair(&f.event, &id);
+    token::Client::new(&f.env, &f.asset).transfer(&f.contract, &f.organizer, &10_000_000);
+    assert!(c.try_redeem(&f.event, &id).is_err());
+    let event = c.read_event(&f.event);
+    assert_eq!((event.reserved, event.paid), (10_000_000, 0));
     assert!(!c.read_pair(&f.event, &id).redeemed);
 }
