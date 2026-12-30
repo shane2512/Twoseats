@@ -9,11 +9,11 @@ const glyphs = {
 
 export function Wordmark() {
   let x=0;
-  return <svg className="wordmark" aria-hidden="true" viewBox="0 0 1328 280" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeWidth="19" strokeLinejoin="round">
+  return <svg className="wordmark" aria-hidden="true" viewBox="0 0 1338 280" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeWidth="19" strokeLinejoin="round">
     {(["T","W","O","S","E","A","T","S"] as const).map((letter,i)=>{
       const [width,path]=glyphs[letter];
       const position=x;
-      x+=width+[0,1,8,13,4,-12,7,0][i];
+      x+=width+[8,1,8,13,6,-12,7,0][i];
       return <g key={i} transform={"translate("+position+" 40)"}>
         <g data-roll=""><path d={path}/><path transform="translate(0 280)" d={path}/></g>
       </g>;
@@ -35,7 +35,7 @@ export function Arrow() {
 }
 
 export function Posters() {
-  return <div className="posters" aria-hidden="true">
+  return <div className="posters">
     {["What brought you here?", "Coffee or tea?", "What are you learning?", "What made you smile today?", "What’s next for you?"].map((question,i)=>
       <div className={"poster print"+i} key={question}>
         <small>TwoSeats &nbsp; / &nbsp; Conversation 0{i+1}</small>

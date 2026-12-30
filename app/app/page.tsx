@@ -2,6 +2,9 @@ import "@fontsource-variable/dm-sans";
 import "./landing/home.css";
 import { Arrow, Mark, Posters, Wordmark } from "./landing/art";
 import Controls from "./landing/controls";
+import Motion from "./landing/motion";
+
+export const metadata = {title:"TwoSeats | Meet someone at your event"};
 
 const roles = [
   ["Organizers","Sponsor a shared experience."],
@@ -56,7 +59,7 @@ export default function Home(){
           {steps.map(([title,body],i)=><div className="chapter" key={title}>
             <small>Step 0{i+1}</small><h3>{title}</h3><p>{body}</p>
           </div>)}
-          <p className="chapter closing">{"The first coffee is sponsored. Where the conversation goes is up to you.".split(" ").map(word=><span key={word}>{word} </span>)}</p>
+          <p className="chapter closing">{"The first coffee is sponsored. Where the conversation goes is up to you.".split(" ").map((word,i)=><span key={i}>{word} </span>)}</p>
         </div>
         <div className="daylight">
           <h2>Need an opener?<br/>Try <em>one of these.</em></h2>
@@ -71,5 +74,6 @@ export default function Home(){
       </div>
     </section>
     <div className="pointer" aria-hidden="true"/>
+    <Motion/>
   </main>;
 }
