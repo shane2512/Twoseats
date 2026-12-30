@@ -1,17 +1,75 @@
-import Link from "next/link";
+import "@fontsource-variable/dm-sans";
+import "./landing/home.css";
+import { Arrow, Mark, Posters, Wordmark } from "./landing/art";
+import Controls from "./landing/controls";
 
-export default function Home() {
-  return <main>
-    <section className="hero"><p className="lead">A little easier to meet someone new</p>
-      <h1>Two communities.<br />One first conversation.</h1>
-      <p>Meet someone from another community over an experience sponsored by your event organizer.</p>
-      <div className="actions"><Link className="button" href="/events">Find an event</Link><Link className="secondary" href="/events/new">Create an event</Link></div>
+const roles = [
+  ["Organizers","Sponsor a shared experience."],
+  ["Communities","Approve your members."],
+  ["Attendees","Choose who to meet."],
+  ["Vendors","Redeem each voucher once."],
+];
+
+const steps = [
+  ["Join your community.","Find your event and request approval from your group. Add a few interests and opt in when you’re ready."],
+  ["Invite someone new.","Find a shared interest with someone from another community. Send an invitation or pass. It’s up to you."],
+  ["Share a coffee.","Once you both say yes, you unlock one sponsored voucher. Meet at the event and show it to the vendor."],
+];
+
+function Action({href,children,primary=false}:{href:string;children:string;primary?:boolean}){
+  return <a className={primary?"pill hot":"pill"} href={href}><span><Arrow/></span>{children}</a>;
+}
+
+export default function Home(){
+  return <main className="ts-home" id="top">
+    <Controls/>
+    <div className="opening">
+      <section className="intro">
+        <div className="hero-art" aria-hidden="true"><canvas/></div>
+        <h1>Two communities.<br/><span>One first<br/>conversation.</span></h1>
+        <div className="offer">
+          <p>Sponsored by your event</p>
+          <div>2 seats <span>/ 1 voucher</span></div>
+          <div className="buttons"><Action href="/events" primary>Find an event</Action><Action href="/events/new">Create an event</Action></div>
+        </div>
+        <Wordmark/>
+      </section>
+      <section className="roles" aria-label="Who takes part">
+        <div className="welcome">
+          <div className="faces" aria-hidden="true"><i/><i/></div>
+          <h2>New here? <span>So is someone else.</span></h2>
+          <p>Meet someone outside your usual circle over a coffee. Your organizer covers the voucher. You decide whether to meet.</p>
+          <Action href="/events#event-id">Join by code</Action>
+        </div>
+        {roles.map(([role,detail],i)=><div className="role" key={role}>
+          <div><h3>{role}</h3><p>{detail}</p><small>0{i+1}.</small></div>
+          <div className="matrix" aria-hidden="true">{Array.from({length:11},(_,n)=><i key={n} style={{animationDelay:-n*.17+"s"}}/>)}</div>
+        </div>)}
+      </section>
+    </div>
+    <section className="journey" aria-label="How it works">
+      <div className="stage">
+        <div className="shade"/>
+        <canvas className="pathway" aria-hidden="true"/>
+        <div className="chapters">
+          <h2 className="chapter">One introduction.<br/><span>Three simple steps.</span></h2>
+          {steps.map(([title,body],i)=><div className="chapter" key={title}>
+            <small>Step 0{i+1}</small><h3>{title}</h3><p>{body}</p>
+          </div>)}
+          <p className="chapter closing">{"The first coffee is sponsored. Where the conversation goes is up to you.".split(" ").map(word=><span key={word}>{word} </span>)}</p>
+        </div>
+        <div className="daylight">
+          <h2>Need an opener?<br/>Try <em>one of these.</em></h2>
+          <Posters/>
+          <div className="destination">
+            <Mark/><h2>Who will you meet?</h2>
+            <Action href="/events" primary>Find an event</Action>
+            <a href="/events/new">Create an event</a>
+            <p>Stellar Testnet · Network fees may apply.<br/>Test XLM has no cash value.</p>
+          </div>
+        </div>
+      </div>
     </section>
-    <section className="steps"><h2>Make a little room for connection</h2>
-      <ol><li><strong>Join your community.</strong> Find your event and ask your community to approve your participation.</li>
-      <li><strong>Choose to meet.</strong> Discover people from another group and accept an introduction when you are comfortable.</li>
-      <li><strong>Share an experience.</strong> Once you both agree, use your sponsored voucher with the event vendor.</li></ol>
-    </section>
-    <p>This is a Testnet application. Booking consent does not verify attendance or delivery.</p>
+    <div className="pointer" aria-hidden="true"/>
   </main>;
 }
