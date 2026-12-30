@@ -1,0 +1,22 @@
+const assert = require("node:assert/strict");
+const { Keypair } = require("@stellar/stellar-sdk");
+const base="http://127.0.0.1:3040";
+const wallet=Keypair.random();
+const post=(path,body,cookie)=>fetch(base+path,{method:"POST",headers:{"Content-Type":"application/json","Origin":base,...(cookie?{"Cookie":cookie}:{})},body:JSON.stringify(body)});
+(async()=>{
+ const start=await (await post("/api/session/challenge",{address:wallet.publicKey()})).json();
+ const signature=Buffer.from(wallet.signMessage(start.message)).toString("base64");
+ const session=await post("/api/session/verify",{address:wallet.publicKey(),nonce:start.nonce,signature});
+ assert.equal(session.status,200);
+ const cookie=session.headers.get("set-cookie").split(";")[0];
+ const data={kind:"event",title:"Fixture event",description:"Automated test only",opensAt:"100",expiresAt:"200"};
+ assert.equal((await post("/api/metadata",data)).status,400);
+ const saved=await post("/api/metadata",data,cookie);
+ assert.equal(saved.status,200);
+ const {hash,value}=await saved.json();
+ assert.match(hash,/^[a-f0-9]{64}$/);
+ const loaded=await fetch(base+"/api/metadata/"+hash);
+ assert.equal(loaded.status,200);
+ assert.deepEqual(await loaded.json(),value);
+ console.log("Authenticated metadata storage and integrity checks passed.");
+})().catch(error=>{console.error(error);process.exitCode=1});

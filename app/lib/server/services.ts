@@ -3,8 +3,9 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import { WalletSessions } from "./auth.js";
 import { Profiles } from "./profiles.js";
+import { MetadataStore } from "./metadata-store.js";
 
-type Services = { db: DatabaseSync; sessions: WalletSessions; profiles: Profiles; origin: string };
+type Services = { db: DatabaseSync; sessions: WalletSessions; profiles: Profiles; metadata: MetadataStore; origin: string };
 const state = globalThis as typeof globalThis & { twoSeatsServices?: Services };
 
 export function services(): Services {
@@ -18,7 +19,7 @@ export function services(): Services {
     CREATE TABLE IF NOT EXISTS request_limits (key TEXT NOT NULL, time INTEGER NOT NULL) STRICT;
     CREATE INDEX IF NOT EXISTS request_limits_time ON request_limits(time);`);
   const sessions = new WalletSessions(db, origin);
-  state.twoSeatsServices = { db, sessions, profiles: new Profiles(db, sessions, contract), origin };
+  state.twoSeatsServices = { db, sessions, profiles: new Profiles(db, sessions, contract), metadata: new MetadataStore(db), origin };
   return state.twoSeatsServices;
 }
 
