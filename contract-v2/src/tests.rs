@@ -293,6 +293,23 @@ fn signatures_must_authorize_named_roles_and_exact_deposit() {
         args: (&f.organizer, &f.contract, amount).into_val(&f.env),
         sub_invokes: &[],
     };
+    let wrong_calls = [MockAuthInvoke {
+        args: (&f.organizer, &f.contract, amount - 1).into_val(&f.env),
+        ..transfer.clone()
+    }];
+    let wrong_root = MockAuthInvoke {
+        sub_invokes: &wrong_calls,
+        ..root.clone()
+    };
+    assert!(
+        c.mock_auths(&[MockAuth {
+            address: &f.organizer,
+            invoke: &wrong_root
+        }])
+        .try_fund_event(&f.event, &amount)
+        .is_err()
+    );
+    assert_eq!(c.read_event(&f.event).funded, 0);
     let calls = [transfer];
     let root = MockAuthInvoke {
         sub_invokes: &calls,
@@ -509,4 +526,32 @@ fn failed_vendor_transfer_rolls_back_redemption() {
     let event = c.read_event(&f.event);
     assert_eq!((event.reserved, event.paid), (10_000_000, 0));
     assert!(!c.read_pair(&f.event, &id).redeemed);
+}
+
+#[test]
+fn wrong_signer_cannot_approve_community() {
+    use soroban_sdk::{
+        IntoVal,
+        testutils::{MockAuth, MockAuthInvoke},
+    };
+    let f = Fixture::new();
+    let c = f.client();
+    let meta = BytesN::from_array(&f.env, &[2; 32]);
+    let community = c.register_community(&f.event, &f.admin_a, &meta);
+    let approve = MockAuthInvoke {
+        contract: &f.contract,
+        fn_name: "approve_community",
+        args: (&f.event, &community).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    f.env.set_auths(&[]);
+    assert!(
+        c.mock_auths(&[MockAuth {
+            address: &f.admin_a,
+            invoke: &approve
+        }])
+        .try_approve_community(&f.event, &community)
+        .is_err()
+    );
+    assert!(!c.read_community(&f.event, &community).approved);
 }
