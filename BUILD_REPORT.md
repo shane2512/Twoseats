@@ -1,4 +1,4 @@
-# TwoSeats build report
+﻿# TwoSeats build report
 
 | Phase | Status |
 | --- | --- |
@@ -62,7 +62,7 @@ Phase 0 gate evidence: npm.cmd --prefix app ci --no-audit --no-fund and npm.cmd 
 
 ## v2 migration audit
 
-The v1 phase statuses above refer to the superseded mentor-clinic product. For v2, Phase 0 audit is complete, Phase 1 contract adaptation is OPEN, and Phases 2 through 7 are NOT VERIFIED. See MIGRATION_REPORT.md for preserved work and old-chain evidence. No v2 event, pair, voucher, deployment, public URL or browser proof exists.
+The v1 phase statuses above refer to the superseded mentor-clinic product. For v2, Phase 0 audit and the local Phase 1 contract gate passed. Phase 2 has live CLI evidence but remains blocked on a real browser-wallet signature. Phase 3 is implemented in part and not verified end to end. Phases 4 through 7 remain open. See MIGRATION_REPORT.md for preserved work and old-chain evidence. No v2 event, pair, voucher, deployment, public URL or browser proof exists.
 
 The prior v1 Testnet contract was deployed at CAGPEQ66JCWPHJIPOVWWFHECAJXPVQ4VQG43HIT2MT3XJMTDJADT6X3O. Confirmed settlement and both expiry reclaims are recorded in MIGRATION_REPORT.md. The prior blanket statement that no deployment or transactions existed is superseded by this audit.
 
@@ -71,19 +71,19 @@ Audit commands: git status --short --branch; git log -10 --oneline; cargo test -
 ## v2 implementation and live proof in progress
 
 - Separate v2 contract package created without changing v1 source. Commits 702a82e, 8a8ec23, 691d6ca and c981270 cover the event contract and its tests.
-- cargo test --lib --locked --manifest-path contract-v2/Cargo.toml -j 3 passed 12 host tests. This does not establish live browser wallet or full public application behavior.
+- cargo test --lib --locked --manifest-path contract-v2/Cargo.toml -j 3 passed 17 tests with TWOSEATS_V2_WASM set to the compiled Wasm. This does not establish live browser wallet or full public application behavior.
 - Stellar CLI 30.1.0 built 23,040-byte Wasm with SHA-256 7056ae08e79c14a62a8baa9fb207d565588faa0fab43f8d3f5139f32b3724640. The SDK reports deprecated event publishing; address that before treating indexing as final.
 - Separate v2 contract CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVWOUPV was deployed on Testnet in f642abe73e1d913b46845b69e656348eb6a0a53230725c1104fabf7fb43f61ee. Six locally secured disposable testnet accounts participated in the ongoing proof.
 - Event c1233470d57177e0aee5c30df41c6c535aa7a25731d21bd3598eb6baaa309a5f and pair/voucher 0455200a3ad82222686be4d43cc4eb45cf4e8748122441ac073793e241033940: unilateral redemption simulation rejected, both approvals observed, vendor received exactly 10,000,000 stroops before fee in 0a369ca2cbb10917c89ad2d584e6efdbc5c80c4ee0f9cb5c207cda9522a47235. Vendor balance changed from 100000000000 to 100009989225 stroops with a fee of 10775.
-- Event 2f937a9ea79a758373e9c94ac23c8ed88abce26c2c47496e6718757c8f3a6b57 is under expiry/refund proof. See .tools/v2-proof.jsonl for raw progress. Live refund, full negative cases, frontend, public HTTPS and real browser signatures remain NOT VERIFIED.
+- Event 2f937a9ea79a758373e9c94ac23c8ed88abce26c2c47496e6718757c8f3a6b57 completed its independent expiry/refund proof below. Full frontend, public HTTPS and real browser signatures remain NOT VERIFIED. Detailed public transaction records are in evidence/.
 
 ### v2 Testnet refund
 
 - The separately funded expiry event had 20,000,000 available stroops and 10,000,000 reserved stroops. After cutoff the vendor redemption simulation returned contract error 6. Sponsor reclaim succeeded in transaction 7d3bfbd43bd20ab7f6a2d1f4d44d936990024b528b10d834eac81736d73f9a56 at ledger 6523637.
 - Sponsor balance was 98922821532 stroops before and 98952812909 after. Adding the 8623-stroop transaction fee confirms a refund of 30000000 stroops. The event recorded refunded = 30000000 and reserved = 0.
 - A separate Testnet event 093943d65e03fef53216361aa22ddf7f03d2bba187d6942790857ac2493ddcf9 confirmed same-community proposal and duplicate membership were rejected during simulation. No transaction hash exists for those rejected simulations.
-- The settlement event c1233470d57177e0aee5c30df41c6c535aa7a25731d21bd3598eb6baaa309a5f retains 20,000,000 test stroops in available funds until expiry 1798645137. The sponsor can reclaim it after cutoff. The separate expiry-event refund does not reclaim this balance.
-- Compiled Wasm host check and v2 unit suite passed together: 13 tests using TWOSEATS_V2_WASM pointing at the verified build. Windows GNU integration-test linking initially failed with export ordinal too large; running the Wasm test as a library unit test succeeded.
+- The settlement event c1233470d57177e0aee5c30df41c6c535aa7a25731d21bd3598eb6baaa309a5f reclaimed its remaining 20,000,000 test stroops after cutoff in 0f2bcaa9a5c51537e7dc1850ba351f22019a0717d790f1b37177a3b0ba92f448 at ledger 6524299. The sponsor balance changed from 98934191145 to 98954182522 stroops and the fee was 8623 stroops.
+- Compiled Wasm host check and v2 unit suite passed together: 17 tests using TWOSEATS_V2_WASM pointing at the verified build. Windows GNU integration-test linking initially failed with export ordinal too large; running the Wasm test as a library unit test succeeded.
 
 ### Additional v2 evidence and work in progress
 
@@ -94,3 +94,11 @@ Audit commands: git status --short --branch; git log -10 --oneline; cargo test -
 ### v2 unauthorized vendor proof
 
 In event a427dbff95b79968f1c1ba7235e64de8c169877ce881e01f96bac349bcfa565a, voucher 5e93f6b962d1283b403f6e3a914d22f50359ca9a14e2a5a67cc795e64efe5aa3 remained unlocked after transaction 0b5f9c7f5655b200d52f16853f83cebb4f5544937c142556fccf06afe07f1b40 failed at ledger 6524026. RPC diagnostic events report failed vendor account authentication at require_auth and zero ledger writes. The actual vendor then redeemed successfully in 3338b8fdc2e368de5150d463798bbf4ea907209b07646454b68bb9d775592bac. Duplicate acceptance was also rejected in simulation with contract error 10.
+
+### Current verification
+
+- PASS: v2 native host tests and compiled Wasm flow, 17 tests; Testnet six-role settlement, exact vendor payout, incorrect-vendor ledger rejection, same-community and insufficient-pool simulation rejection, replay checks and independent expiry refund.
+- PASS: npm run lint, npm run typecheck, npm run test:unit and the most recent production build. Authenticated profile API was exercised using real CLI-signed Testnet accounts and an isolated test SQLite database. Opt-out and deletion were checked. HTTP checks rendered a real event and its verified redemption transaction.
+- NOT VERIFIED: end-to-end UI transactions with actual browser wallet signatures, phone wallet flow, independent device/network behavior, visual and accessibility walkthrough, full archive restoration, public HTTPS deployment and production hosting.
+- Browser automation inventory failed with native pipe and browser access host unavailable. The local wallet test server is available at http://127.0.0.1:3037/ for Shane to sign. The verification is pending the confirmed browser transaction. WalletConnect mobile integration, persistent production hosting and the mandatory Phase 5 inspiration video remain outstanding.
+- Test snapshot and TypeScript changes in the workspace are preserved alongside the user's uncommitted v2 specifications. No public push or release was made.
