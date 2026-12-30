@@ -48,8 +48,8 @@ async function makeEvent(label, duration) {
   log({event:label,id:hex(id),expiry:args.expires_at});
   return {id,expiry:args.expires_at};
 }
-async function setup(event, funded = true) {
-  if (funded) await write("fund pool","provider","fund_event",{event_id:event.id,amount:30_000_000n});
+async function setup(event, funded = true, pool = 30_000_000n) {
+  if (funded) await write("fund pool","provider","fund_event",{event_id:event.id,amount:pool});
   const ids = [];
   for (const role of ["club-a","club-b"]) {
     const admin=keys[role];
@@ -127,6 +127,21 @@ async function insufficient() {
   await reject("insufficient pool","learner-b","accept_pair",{event_id:event.id,pair_id:id},8);
   log({unfundedEvent:hex(event.id),outcome:"PASS"});
 }
+async function wrongVendor() {
+  const event=await makeEvent("v2 unauthorized vendor",1200n);
+  await setup(event,true,10_000_000n);
+  const voucher=await pair(event);
+  const prepared=await client("club-a").redeem({event_id:event.id,voucher_id:voucher});
+  const result=await submitPrepared(prepared,keys["club-a"],xdr=>Promise.resolve(cli([
+    "tx","sign","--network-passphrase",TESTNET_PASSPHRASE,"--sign-with-key",alias("club-a")
+  ],xdr+"\n")),hash=>log({label:"wrong vendor",pending:hash}));
+  assert(result.status === "FAILED" || result.status === "REJECTED","Unauthorized redemption was not rejected: "+result.status);
+  const state=await read("read_voucher",{event_id:event.id,voucher_id:voucher});
+  assert.equal(state.status.tag,"Unlocked");
+  log({label:"wrong vendor",hash:result.hash,status:result.status,reason:result.reason});
+  await write("rightful vendor redeem","vendor","redeem",{event_id:event.id,voucher_id:voucher});
+  log({event:hex(event.id),voucher:hex(voucher),outcome:"PASS"});
+}
 async function cleanup() {
   const idText = process.argv[5];
   assert(/^[a-f0-9]{64}$/.test(idText), "Supply the exact event ID.");
@@ -143,5 +158,5 @@ async function cleanup() {
   assert.equal(after-before+result.fee, amount);
   log({cleanup:idText, refund:amount, before, after, fee:result.fee, outcome:"PASS"});
 }
-const run = process.argv[4] === "--negative" ? negative : process.argv[4] === "--insufficient" ? insufficient : process.argv[4] === "--cleanup" ? cleanup : main;
+const run = process.argv[4] === "--negative" ? negative : process.argv[4] === "--insufficient" ? insufficient : process.argv[4] === "--cleanup" ? cleanup : process.argv[4] === "--wrong-vendor" ? wrongVendor : main;
 run().catch(error=>{console.error(error);process.exitCode=1});
