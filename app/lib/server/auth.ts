@@ -29,11 +29,19 @@ export class WalletSessions {
     if (!StrKey.isValidEd25519PublicKey(address)) throw new Error("Invalid account.");
     const nonce = randomBytes(32).toString("hex");
     const expiry = now + challengeSeconds;
-    this.db.prepare("DELETE FROM wallet_challenges WHERE expires <= ?").run(now);
-    const count = this.db.prepare("SELECT COUNT(*) AS count FROM wallet_challenges WHERE address = ? AND issued > ?").get(address, now - 60) as { count: number };
-    if (count.count >= 5) throw new Error("Too many authentication requests. Try again later.");
-    this.db.prepare("INSERT INTO wallet_challenges VALUES (?, ?, ?, ?)").run(nonce, address, now, expiry);
-    return { nonce, message: this.message(address, nonce, expiry), expiry };
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      this.db.prepare("DELETE FROM wallet_challenges WHERE expires <= ?").run(now);
+      const global = this.db.prepare("SELECT COUNT(*) AS count FROM wallet_challenges WHERE issued > ?").get(now - 60) as { count: number };
+      if (global.count >= 100) throw new Error("Too many authentication requests. Try again later.");
+      const count = this.db.prepare("SELECT COUNT(*) AS count FROM wallet_challenges WHERE address = ? AND issued > ?").get(address, now - 60) as { count: number };
+      if (count.count >= 5) throw new Error("Too many authentication requests. Try again later.");
+      this.db.prepare("INSERT INTO wallet_challenges VALUES (?, ?, ?, ?)").run(nonce, address, now, expiry);
+      this.db.exec("COMMIT");
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }    return { nonce, message: this.message(address, nonce, expiry), expiry };
   }
 
   verify(address: string, nonce: string, signature: Uint8Array, now = Math.floor(Date.now() / 1000)) {
