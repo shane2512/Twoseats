@@ -1,7 +1,7 @@
 import { Keypair, Networks, StrKey, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { AssembledTransaction, Result } from "@stellar/stellar-sdk/contract";
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
-import { Client } from "./bindings/client";
+import { Client } from "./bindings/client.js";
 
 export const TESTNET_PASSPHRASE = Networks.TESTNET;
 export const TESTNET_RPC = "https://soroban-testnet.stellar.org";
@@ -42,6 +42,9 @@ export async function submitPrepared<T>(
 ) {
   if (transaction.options.networkPassphrase !== TESTNET_PASSPHRASE || transaction.options.rpcUrl !== TESTNET_RPC) {
     throw new Error("Prepare the transaction against Stellar Testnet.");
+  }
+  if (transaction.simulation && Api.isSimulationError(transaction.simulation)) {
+    throw new Error(transaction.simulation.error);
   }
   transaction.result.unwrap();
   const xdr = transaction.toXdr();

@@ -127,5 +127,21 @@ async function insufficient() {
   await reject("insufficient pool","learner-b","accept_pair",{event_id:event.id,pair_id:id},8);
   log({unfundedEvent:hex(event.id),outcome:"PASS"});
 }
-const run = process.argv[4] === "--negative" ? negative : process.argv[4] === "--insufficient" ? insufficient : main;
+async function cleanup() {
+  const idText = process.argv[5];
+  assert(/^[a-f0-9]{64}$/.test(idText), "Supply the exact event ID.");
+  const id = Buffer.from(idText, "hex");
+  let event = await read("read_event", {event_id:id});
+  assert.equal(event.organizer, keys.provider);
+  while (BigInt((await rpc.getLatestLedger()).closeTime) < event.expires_at) await sleep(30_000);
+  event = await read("read_event", {event_id:id});
+  if (event.closed) { log({cleanup:idText, outcome:"already closed"}); return; }
+  const amount = event.available + event.reserved;
+  const before = await balance(keys.provider);
+  const result = await write("cleanup reclaim","provider","reclaim",{event_id:id});
+  const after = await balance(keys.provider);
+  assert.equal(after-before+result.fee, amount);
+  log({cleanup:idText, refund:amount, before, after, fee:result.fee, outcome:"PASS"});
+}
+const run = process.argv[4] === "--negative" ? negative : process.argv[4] === "--insufficient" ? insufficient : process.argv[4] === "--cleanup" ? cleanup : main;
 run().catch(error=>{console.error(error);process.exitCode=1});

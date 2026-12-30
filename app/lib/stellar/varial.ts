@@ -1,5 +1,5 @@
 import { getAddress, getNetworkDetails, signTransaction } from "@stellar/varial-sdk";
-import { TESTNET_PASSPHRASE } from "./client";
+import { TESTNET_PASSPHRASE } from "./client.js";
 
 export async function signWithVarial(xdr: string, account: string): Promise<string> {
   const [network, selected] = await Promise.all([getNetworkDetails(), getAddress()]);
