@@ -156,6 +156,6 @@ export default function NewEvent() {
     </section>}
     <p role="status">{status}</p>
     {hash && <p><a href={"https://stellar.expert/explorer/testnet/tx/"+hash}>View transaction</a></p>}
-    {link && <p><a href={link}>Open your event</a></p>}
+    {link && <div className="actions"><a href={link}>Open your event</a><a className="button" href={link + "/fund"}>Fund your event</a></div>}
   </main>;
 }

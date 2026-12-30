@@ -42,6 +42,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         <dt>Event closes</dt><dd>{new Date(Number(event.expires_at) * 1000).toUTCString()}</dd>
       </dl><p>Attendees pay no service price. Wallet network fees may apply.</p><div className="actions">
         <Link className="button" href={"/events/" + id + "/join"}>Join this event</Link>
+        {status !== "Closed" && <Link className="button" href={"/events/" + id + "/fund"}>Fund event (organizer)</Link>}
         <Link href={"/events/" + id + "/communities/new"}>Register a community</Link>
         <Link href={"/events/" + id + "/manage"}>Manage event</Link>
       </div>
