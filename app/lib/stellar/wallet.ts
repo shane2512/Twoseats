@@ -1,0 +1,142 @@
+"use client";
+
+import { StrKey } from "@stellar/stellar-sdk";
+
+type UniversalProvider = InstanceType<typeof import("@walletconnect/universal-provider").UniversalProvider>;
+
+const passphrase = "Test SDF Network ; September 2015";
+const chain = "stellar:testnet";
+const modeKey = "twoseats-wallet-mode";
+let providerPromise: Promise<UniversalProvider> | undefined;
+
+async function mobileProvider() {
+  const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
+  if (!projectId) throw new Error("Mobile wallet connection is not configured.");
+  if (window.location.protocol !== "https:") throw new Error("Mobile wallet connection requires the published HTTPS site.");
+  if (!providerPromise) {
+    providerPromise = import("@walletconnect/universal-provider").then(async ({UniversalProvider})=>{
+      const provider = await UniversalProvider.init({
+        projectId,
+        logger:"silent",
+        metadata:{name:"TwoSeats",description:"Voluntary event introductions on Stellar Testnet",url:window.location.origin,icons:[]},
+      });
+      provider.on("session_delete",()=>{sessionStorage.removeItem(modeKey); window.dispatchEvent(new Event("twoseats-wallet-changed"));});
+      provider.on("session_update",()=>window.dispatchEvent(new Event("twoseats-wallet-changed")));
+      return provider;
+    }).catch(error=>{providerPromise=undefined; throw error;});
+  }
+  return providerPromise;
+}
+
+function mobileAccount(provider:UniversalProvider): string {
+  if (!provider.session || provider.session.expiry <= Math.floor(Date.now()/1000)) throw new Error("The mobile wallet session expired. Reconnect.");
+  const namespace = provider.session.namespaces.stellar;
+  if (!namespace || !namespace.methods.includes("stellar_signXDR") || !namespace.methods.includes("stellar_signMessage")) {
+    throw new Error("The wallet session does not support Testnet transaction and message signing.");
+  }
+  const accounts=namespace.accounts.filter(account=>account.startsWith(chain+":")).map(account=>account.slice((chain+":").length));
+  if (accounts.length!==1 || !StrKey.isValidEd25519PublicKey(accounts[0])) throw new Error("Connect one Stellar Testnet account in your mobile wallet.");
+  return accounts[0];
+}
+
+export async function connectMobile(onUri:(uri:string)=>void): Promise<string> {
+  const provider=await mobileProvider();
+  if (provider.session) {
+    try {
+      const address=mobileAccount(provider);
+      sessionStorage.setItem(modeKey,"mobile");
+      window.dispatchEvent(new Event("twoseats-wallet-changed"));
+      return address;
+    } catch {
+      await provider.disconnect();
+    }
+  }
+  const display=(uri:string)=>onUri(uri);
+  provider.on("display_uri",display);
+  try {
+    const session=await provider.connect({namespaces:{stellar:{chains:[chain],methods:["stellar_signXDR","stellar_signMessage"],events:["accountsChanged"]}}});
+    if (!session) throw new Error("Mobile wallet connection was cancelled.");
+    const address=mobileAccount(provider);
+    sessionStorage.setItem(modeKey,"mobile");
+    window.dispatchEvent(new Event("twoseats-wallet-changed"));
+    return address;
+  } finally {
+    provider.off("display_uri",display);
+    onUri("");
+  }
+}
+
+export async function connectDesktop(): Promise<string> {
+  const {getNetworkDetails,requestAccess}=await import("@stellar/varial-sdk");
+  const network=await getNetworkDetails();
+  if(network.error || network.networkPassphrase!==passphrase) throw new Error("Select Stellar Testnet in Varial.");
+  const access=await requestAccess();
+  if(access.error || !StrKey.isValidEd25519PublicKey(access.address)) throw new Error(access.error?.message || "Wallet connection declined.");
+  sessionStorage.setItem(modeKey,"desktop");
+  window.dispatchEvent(new Event("twoseats-wallet-changed"));
+  return access.address;
+}
+
+export async function walletState(): Promise<{address:string;network:string}> {
+  if(sessionStorage.getItem(modeKey)==="mobile") {
+    return {address:mobileAccount(await mobileProvider()),network:"Testnet"};
+  }
+  const {getAddress,getNetworkDetails}=await import("@stellar/varial-sdk");
+  const [account,network]=await Promise.all([getAddress(),getNetworkDetails()]);
+  if(account.error || !account.address) return {address:"",network:""};
+  return {address:account.address,network:!network.error && network.networkPassphrase===passphrase?"Testnet":"Wrong network"};
+}
+
+export async function walletAccess(): Promise<string> {
+  if(sessionStorage.getItem(modeKey)==="mobile") return mobileAccount(await mobileProvider());
+  return connectDesktop();
+}
+
+export async function walletSignMessage(message:string, account:string): Promise<string> {
+  if(sessionStorage.getItem(modeKey)==="mobile") {
+    const provider=await mobileProvider();
+    if(mobileAccount(provider)!==account) throw new Error("The wallet account changed. Reconnect.");
+    const response=await provider.request<{signature:string}>({method:"stellar_signMessage",params:{message}},chain);
+    if(mobileAccount(provider)!==account || !response.signature) throw new Error("The wallet did not sign as the selected account.");
+    return response.signature;
+  }
+  const {getAddress,getNetworkDetails,signMessage}=await import("@stellar/varial-sdk");
+  const network=await getNetworkDetails();
+  const selected=await getAddress();
+  if(network.error || network.networkPassphrase!==passphrase || selected.error || selected.address!==account) throw new Error("Select the reviewed account on Stellar Testnet.");
+  const result=await signMessage(message,{address:account,networkPassphrase:passphrase});
+  if(result.error || !result.signedMessage || result.signerAddress!==account) throw new Error(result.error?.message || "Wallet sign-in was not approved.");
+  return typeof result.signedMessage==="string" ? result.signedMessage : btoa(Array.from(result.signedMessage,byte=>String.fromCharCode(byte)).join(""));
+}
+
+export async function walletSignTransaction(xdr:string, account:string): Promise<string> {
+  if(sessionStorage.getItem(modeKey)==="mobile") {
+    const provider=await mobileProvider();
+    if(mobileAccount(provider)!==account) throw new Error("The wallet account changed. Reconnect.");
+    const result=await provider.request<{signedXDR:string}>({method:"stellar_signXDR",params:{xdr}},chain);
+    if(mobileAccount(provider)!==account || !result.signedXDR) throw new Error("The wallet did not sign as the selected account.");
+    return result.signedXDR;
+  }
+  const {getAddress,getNetworkDetails,signTransaction}=await import("@stellar/varial-sdk");
+  const network=await getNetworkDetails();
+  const selected=await getAddress();
+  if(network.error || network.networkPassphrase!==passphrase || selected.error || selected.address!==account) throw new Error("Select the reviewed account on Stellar Testnet.");
+  const signed=await signTransaction(xdr,{address:account,networkPassphrase:passphrase});
+  if(signed.error || signed.signerAddress!==account || !signed.signedTxXdr) throw new Error(signed.error?.message || "Wallet signing was declined.");
+  return signed.signedTxXdr;
+}
+
+export async function disconnectWallet() {
+  if(sessionStorage.getItem(modeKey)==="mobile") await (await mobileProvider()).disconnect();
+  else {
+    const {disconnect}=await import("@stellar/varial-sdk");
+    const result=await disconnect();
+    if(result.error) throw new Error(result.error.message);
+  }
+  sessionStorage.removeItem(modeKey);
+  window.dispatchEvent(new Event("twoseats-wallet-changed"));
+}
+
+export async function cancelMobileConnection() {
+  if (providerPromise) (await providerPromise).abortPairingAttempt();
+}

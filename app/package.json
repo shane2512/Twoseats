@@ -9,6 +9,7 @@
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
     "@stellar/varial-sdk": "7.0.0",
+    "@walletconnect/universal-provider": "2.26.2",
     "next": "16.5.3",
     "qrcode": "1.5.4",
     "react": "19.3.1",
@@ -29,6 +30,6 @@
     "start": "next start",
     "lint": "eslint app lib",
     "typecheck": "tsc --noEmit",
-    "test:unit": "tsc --ignoreConfig lib/server/services.ts lib/server/auth.ts lib/server/profiles.ts lib/server/metadata-store.ts lib/stellar/v2-client.ts --target ES2022 --module ESNext --moduleResolution Bundler --types node --typeRoots node_modules/@types --skipLibCheck --rootDir lib --outDir .test-build && node tests/auth.cjs && node tests/metadata.cjs && node tests/metadata-store.cjs && node tests/profiles.cjs && node tests/amount.cjs && node tests/db-binding.cjs"
+    "test:unit": "tsc --ignoreConfig lib/server/services.ts lib/server/auth.ts lib/server/profiles.ts lib/server/metadata-store.ts lib/stellar/v2-client.ts lib/stellar/wallet.ts --target ES2022 --module ESNext --moduleResolution Bundler --types node --typeRoots node_modules/@types --skipLibCheck --rootDir lib --outDir .test-build && node tests/auth.cjs && node tests/metadata.cjs && node tests/metadata-store.cjs && node tests/profiles.cjs && node tests/amount.cjs && node tests/db-binding.cjs && node tests/wallet-config.cjs"
   }
 }

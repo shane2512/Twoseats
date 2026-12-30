@@ -8,7 +8,7 @@ import { Client } from "../../../lib/stellar/v2/client";
 import { verifyV2Deployment } from "../../../lib/stellar/v2-client";
 import { eventMetadata, metadataHash } from "../../../lib/metadata";
 import { TESTNET_PASSPHRASE, TESTNET_RPC, submitPrepared } from "../../../lib/stellar/client";
-import { signWithVarial } from "../../../lib/stellar/varial";
+import { walletSignTransaction } from "../../../lib/stellar/wallet";
 
 const contractId = process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID || "";
 const maxStroops = 9_223_372_036_854_775_807n;
@@ -106,7 +106,7 @@ export default function NewEvent() {
     try {
       setStatus("Review the transaction in your wallet.");
       await verifyV2Deployment();
-      const result = await submitPrepared(review.tx, review.organizer, signWithVarial, txHash => {
+      const result = await submitPrepared(review.tx, review.organizer, walletSignTransaction, txHash => {
         setHash(txHash);
         localStorage.setItem("twoseats-pending-event", txHash);
         setStatus("Transaction submitted. Waiting for ledger confirmation.");

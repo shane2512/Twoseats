@@ -1,4 +1,4 @@
-# TwoSeats decisions
+﻿# TwoSeats decisions
 
 ## Phase 0
 
@@ -29,4 +29,4 @@ Mobile Varial signing uses WalletConnect on stellar:testnet. The official path r
 - Use SQLite on an explicitly configured persistent path for public hash-addressed metadata and private profiles. Bind each database to the exact configured origin and contract to prevent cross-deployment session/profile confusion. Use SEP-53 signed, expiring, nonce-bound wallet challenges and HttpOnly, SameSite cookies. A production host must provide persistent storage and HTTPS. SQLite is a single-node choice; multi-node deployment requires a shared transactional backend.
 - Public discovery queries recent actual chain events, with a bounded 10,000-ledger window and an ID lookup for older entries. Community and member lists are similarly bounded and expose direct-ID fallback. They are not a complete historical index.
 - Matching reads only opted-in profile records and rechecks current chain membership and voucher use. Interests and availability stay off chain. This does not prove identity or guard against multiple accounts controlled by one person.
-- The existing Varial extension adapter supports desktop wallet signing. Mobile WalletConnect integration and a project ID remain unresolved. The requested Phase 5 visual inspiration gate remains mandatory.
+- The Varial extension adapter supports desktop wallet signing. The mobile WalletConnect path requires a project ID and approved HTTPS origin, and remains unverified on a real device. The requested Phase 5 visual inspiration gate remains mandatory.

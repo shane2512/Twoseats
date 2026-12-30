@@ -1,6 +1,5 @@
-import { StrKey } from "@stellar/stellar-sdk";
-import { getAddress, getNetworkDetails, requestAccess, signMessage } from "@stellar/varial-sdk";
-import { TESTNET_PASSPHRASE } from "./client.js";
+import { walletAccess, walletSignMessage, walletState } from "./wallet.js";
+
 export async function json(response: Response) {
   const body = await response.json();
   if (!response.ok) throw new Error(body.error || "The request failed.");
@@ -8,21 +7,15 @@ export async function json(response: Response) {
 }
 
 export async function signIn() {
-  const network = await getNetworkDetails();
-  if (network.error || network.networkPassphrase !== TESTNET_PASSPHRASE) throw new Error("Select Stellar Testnet in Varial.");
-  const access = await requestAccess();
-  if (access.error || !StrKey.isValidEd25519PublicKey(access.address)) throw new Error(access.error?.message || "Connect a Stellar account.");
+  const address = await walletAccess();
   const challenge = await json(await fetch("/api/session/challenge", {
-    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({address:access.address})
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({address})
   }));
-  const signed = await signMessage(challenge.message, {address:access.address, networkPassphrase:TESTNET_PASSPHRASE});
-  if (signed.error || !signed.signedMessage || signed.signerAddress !== access.address) throw new Error(signed.error?.message || "Wallet sign-in was not approved.");
-  const signature = typeof signed.signedMessage === "string" ? signed.signedMessage : btoa(Array.from(signed.signedMessage, byte => String.fromCharCode(byte)).join(""));
-  const selected = await getAddress();
-  const currentNetwork = await getNetworkDetails();
-  if (selected.error || selected.address !== access.address || currentNetwork.error || currentNetwork.networkPassphrase !== TESTNET_PASSPHRASE) throw new Error("The wallet account or network changed. Try again.");
+  const signature = await walletSignMessage(challenge.message,address);
+  const selected = await walletState();
+  if (selected.address !== address || selected.network !== "Testnet") throw new Error("The wallet account or network changed. Try again.");
   await json(await fetch("/api/session/verify", {
-    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({address:access.address, nonce:challenge.nonce, signature})
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({address,nonce:challenge.nonce,signature})
   }));
-  return access.address;
+  return address;
 }

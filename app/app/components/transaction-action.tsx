@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import type { AssembledTransaction, Result } from "@stellar/stellar-sdk/contract";
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
-import { getNetworkDetails, requestAccess } from "@stellar/varial-sdk";
+import { walletAccess, walletSignTransaction } from "../../lib/stellar/wallet";
 import { TESTNET_PASSPHRASE, TESTNET_RPC, submitPrepared } from "../../lib/stellar/client";
 import { verifyV2Deployment } from "../../lib/stellar/v2-client";
-import { signWithVarial } from "../../lib/stellar/varial";
+
 
 type Review = { account:string; tx:AssembledTransaction<Result<unknown>>; fee:string; summary:string };
 export default function TransactionAction({label, storageKey, summary, prepare, onConfirmed}: {
@@ -46,17 +46,14 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
   async function reviewTransaction() {
     setBusy(true);
     try {
-      const network = await getNetworkDetails();
-      if (network.error || network.networkPassphrase !== TESTNET_PASSPHRASE) throw new Error("Select Stellar Testnet in Varial.");
-      const wallet = await requestAccess();
-      if (wallet.error || !wallet.address) throw new Error(wallet.error?.message || "Connect your wallet.");
+      const account = await walletAccess();
       await verifyV2Deployment();
-      const tx = await prepare(wallet.address);
+      const tx = await prepare(account);
       if (tx.simulation && Api.isSimulationError(tx.simulation)) throw new Error(tx.simulation.error);
       tx.result.unwrap();
       const envelope = TransactionBuilder.fromXdr(tx.toXdr(), TESTNET_PASSPHRASE);
       if (!(envelope instanceof Transaction)) throw new Error("Unexpected transaction.");
-      setReview({account:wallet.address, tx, fee:envelope.fee, summary});
+      setReview({account, tx, fee:envelope.fee, summary});
       setMessage("Review the details and fee before signing.");
     } catch (error) { setMessage(error instanceof Error ? error.message || "Could not prepare the transaction." : "Could not prepare the transaction."); }
     finally { setBusy(false); }
@@ -68,7 +65,7 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
     try {
       setMessage("Review the transaction in your wallet.");
       await verifyV2Deployment();
-      const result = await submitPrepared(review.tx, review.account, signWithVarial, pending => {
+      const result = await submitPrepared(review.tx, review.account, walletSignTransaction, pending => {
         localStorage.setItem(storageKey,pending);
         setHash(pending);
         setMessage("Waiting for ledger confirmation.");
