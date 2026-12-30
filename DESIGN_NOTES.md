@@ -15,3 +15,19 @@ Shane supplied `full (1).mp4`, 1280 × 800 at 30 fps, 15.33 seconds, no audio. W
 | 13.00–15.33 | Tilted panels sweep left to right in perspective over the heading. Use original conversation prompts and a final event action in place of the agency portfolio. The clip ends mid-gallery. |
 
 Use local DM Sans and original artwork. No reference pixels, logos, testimonials or example listings are shipped. Timing refers to checkpoints in a user-controlled scroll, with a static reading order for reduced motion and no script. The laptop-only walkthrough remains separate from phone verification.
+
+## Landing review
+
+At 1280 × 800 the side margins are 34 px, the control circles are 42 px, the opening heading starts at 30% height and the wordmark occupies the lowest 276 px. The main colors are graphite `#525252`, near-black `#111111`, white and red-orange `#ed3006`. A canvas samples a moving reflection as white dots. GSAP rolls a second copy of each letter into the SVG mask. Lenis smooths wheel input and leaves touch scrolling native. ScrollTrigger drives the path, text and cards in both directions. The pause control releases the sticky section and stacks its contents. The final card extends the unfinished clip to give visitors a way into the app.
+
+On portrait screens the reflection sits above the headline. The ruler fades behind the lower text and each poster travels according to its width. The four controls open Help, toggle motion, open the existing wallet controls and show navigation. Escape closes the dialogs. The Testnet tab links to Help.
+
+| View | Desktop | Narrow browser |
+| --- | --- | --- |
+| Before | [1280 × 800](evidence/landing/before-1280.png) | [360 × 800](evidence/landing/before-360.png) |
+| Opening | [Desktop](evidence/landing/after-1280.png) | [Narrow](evidence/landing/after-360.png) |
+| Roles | [Desktop](evidence/landing/roles-1280.png) | |
+| Steps | [Desktop](evidence/landing/step-1280.png) | [Narrow](evidence/landing/step-360.png) |
+| Transition | [Desktop](evidence/landing/transition-1280.png) | [Narrow](evidence/landing/transition-360.png) |
+| Conversation prompts | [Desktop](evidence/landing/gallery-1280.png) | [Narrow](evidence/landing/gallery-360.png) |
+| Event links | [Desktop](evidence/landing/end-1280.png) | [Narrow](evidence/landing/end-360.png) |
