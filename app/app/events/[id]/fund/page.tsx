@@ -11,12 +11,14 @@ import TransactionAction from "../../../components/transaction-action";
 export default function Fund({params}: {params:Promise<{id:string}>}) {
   const {id} = use(params);
   const [event,setEvent] = useState<Event>();
+  const [ledgerTime,setLedgerTime] = useState<bigint>();
   const [value,setValue] = useState("");
   const [error,setError] = useState("");
   const [balance,setBalance] = useState<bigint>();
   const refresh = useCallback(async () => {
-    const state = (await client().read_event({event_id:eventId(id)})).result.unwrap();
-    setEvent(state);
+    const [tx, latest] = await Promise.all([client().read_event({event_id:eventId(id)}),new Server(TESTNET_RPC,{timeout:10000}).getLatestLedger()]);
+    setEvent(tx.result.unwrap());
+    setLedgerTime(BigInt(latest.closeTime));
   },[id]);
   useEffect(() => {void refresh().catch(()=>setError("Could not load this event."));},[refresh]);
   return <main><h1>Fund the event</h1>
@@ -25,7 +27,7 @@ export default function Fund({params}: {params:Promise<{id:string}>}) {
       {balance !== undefined && <p>Organizer wallet balance: {displayXlm(balance)}.</p>}
       <p>Funds remain in Testnet escrow until vendor redemption or the organizer reclaims the remainder after the event closes.</p>
       <label htmlFor="amount">Amount in test XLM</label><input id="amount" inputMode="decimal" value={value} onChange={e=>setValue(e.target.value)} />
-      <TransactionAction summary={"Deposit " + value + " test XLM into this event escrow."} label="Connect wallet and review" storageKey={"fund:"+id} onConfirmed={refresh}
+      {ledgerTime !== undefined && !event.closed && ledgerTime < event.expires_at ? <TransactionAction summary={"Deposit " + value + " test XLM into this event escrow."} label="Connect wallet and review" storageKey={"fund:"+id} onConfirmed={refresh}
         prepare={async account => {
           if (account !== event.organizer) throw new Error("Connect the organizer wallet.");
           const amount = stroops(value);
@@ -38,8 +40,9 @@ export default function Fund({params}: {params:Promise<{id:string}>}) {
           if (!Api.isSimulationSuccess(result) || !result.result) throw new Error("Could not read the organizer wallet balance.");
           setBalance(scValToNative(result.result.retval) as bigint);
           return client(account).fund_event({event_id:eventId(id),amount}, {timeoutInSeconds:600});
-        }}/>
+        }}/> : <p>This event is closed to new funding.</p>}
     </>}
+    <p><button onClick={()=>void refresh().catch(()=>setError("Could not refresh from Testnet."))}>Refresh status</button></p>
     {error && <p role="alert">{error}</p>}
   </main>;
 }
