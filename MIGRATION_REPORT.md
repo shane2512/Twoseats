@@ -1,0 +1,22 @@
+﻿# Migration report
+
+## Audit
+
+On the existing main branch at 12d95f6, the v2 documents and prior Phase 2 work were already uncommitted. Preserve those edits and the v1 Git history. The old deployed contract is CAGPEQ66JCWPHJIPOVWWFHECAJXPVQ4VQG43HIT2MT3XJMTDJADT6X3O on Testnet. Its Wasm SHA-256 is 0c651ff602b7a73d5d0c96c82e065f54399d4809e40a064c565be3861b8d1972. It must remain separate from the incompatible event/voucher model.
+
+Phase 0 and v1 Phase 1 are evidenced by commits 8f07d4b through 91f9624. On this audit, cargo test --lib --locked --manifest-path contract/Cargo.toml -j 3 passed all seven tests. The existing Wasm hash matches the recorded build. These are v1 results.
+
+Phase 2 used five local Testnet identities. The recorded settlement transferred 35,802,467 stroops before the provider fee in transaction c90a351838bbb4d23f77e9d4a43a720b9555bb1b6d11aff4e8baa99b48acbce7. The expired booking independently refunded 23,456,789 stroops in f2e67a67e7c6b2bcb7a51e47812e8fe7621a71475f8eb757c3bb1e4bb3dd5e32 and 12,345,678 stroops in 63fc1c6b04cfdf8b0d547075dfa43719bae02398ad381194b1553d6fbb73b9f0. RPC reads during this audit confirmed the settlement booking settled and both expiry shares reclaimed. Another recorded booking is unfunded. The prior script recorded a zero contract balance after refund; this does not prove the absence of any other unknown liabilities. Preserve the old contract and its recovery path.
+
+## Mapping
+
+| Classification | Existing work | v2 treatment |
+| --- | --- | --- |
+| Unchanged or reusable | Pinned Rust, Soroban SDK, Stellar CLI, React/Next, TypeScript and real Testnet wallet client | Retain and reverify integration. |
+| Unchanged or reusable | Testnet-only guard, asset transfer and auth patterns, persistent storage, rollback and expiry test patterns | Reuse concepts with v2 liability tests. |
+| Must adapt | v1 bindings, wallet transaction client, evidence scripts and test wallet page | Bind to the separate v2 contract and six roles. Existing uncommitted files are preserved. |
+| Must adapt | Booking state and escrow | Implement event budgets, communities, membership, pair consent, vouchers and sponsor refund in a separate contract. |
+| Obsolete for v2 | Club-funded mentor clinic, provider confirmation, learner nominations and v1 transaction evidence | Retain for v1 recovery and history, never label as v2 proof. |
+| Unverified | v2 contract, live six-role voucher, private profile backend, browser wallets, mobile, public HTTPS | All remain open. |
+
+No production frontend or profile backend is present. The only existing screen is a local wallet proof page. No v2 IDs or deployment exist.

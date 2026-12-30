@@ -24,3 +24,11 @@ The native Testnet XLM contract is `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RM
 TwoSeats deployment, real wallet signatures, public HTTPS and separate-device verification are **NOT VERIFIED**. There is no confirmed TwoSeats contract address, public app URL or actual transaction receipt to share yet.
 
 The typed client can be checked with `app/node_modules/.bin/tsc.cmd --project app/tsconfig.json`. The source binding comes from the compiled contract interface. Live CLI proof uses disposable Testnet accounts in the operating system credential store. Human wallet signatures use Varial on Testnet.
+
+## Event voucher contract migration
+
+The v2 Testnet contract is `CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVWOUPV`. The old mentor-clinic contract remains separate. The current v2 implementation and its verification commands are documented in [contract-v2/README.md](contract-v2/README.md).
+
+A local six-account Testnet run created event `c1233470d57177e0aee5c30df41c6c535aa7a25731d21bd3598eb6baaa309a5f` and voucher `0455200a3ad82222686be4d43cc4eb45cf4e8748122441ac073793e241033940`. Its [vendor redemption](https://stellar.expert/explorer/testnet/tx/0a369ca2cbb10917c89ad2d584e6efdbc5c80c4ee0f9cb5c207cda9522a47235) paid 1 test XLM. A separate expired event returned 3 test XLM to the sponsor through its [reclaim transaction](https://stellar.expert/explorer/testnet/tx/7d3bfbd43bd20ab7f6a2d1f4d44d936990024b528b10d834eac81736d73f9a56). The settlement event retains 2 test XLM until its own expiry.
+
+The consumer application, browser wallet verification, independent-device testing and public HTTPS release remain unverified. See [BUILD_REPORT.md](BUILD_REPORT.md) for detailed status and [MIGRATION_REPORT.md](MIGRATION_REPORT.md) for the v1 audit.
