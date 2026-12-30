@@ -33,6 +33,8 @@ A local six-account Testnet run created event `c1233470d57177e0aee5c30df41c6c535
 
 An unfunded event was created using a real Varial browser signature in [this confirmed Testnet transaction](https://stellar.expert/explorer/testnet/tx/04cf2696e0dd3ae3456771a675c5437fc91d4736fbbb4ace046930cf897005b5). Full consumer application role flows, independent-device testing and public HTTPS release remain unverified. See [BUILD_REPORT.md](BUILD_REPORT.md) for detailed status and [MIGRATION_REPORT.md](MIGRATION_REPORT.md) for the v1 audit.
 
+Event creation through the local consumer application was also confirmed in [this Testnet transaction](https://stellar.expert/explorer/testnet/tx/c2ea6f7fc2013dc29215d31f35beb2a18e2758c83eac3c397da295996d07ea64); it was created with zero funding.
+
 ## Run the v2 application locally
 
 Use Node 26.12.1 and npm 11.11.0. Install packages with `npm.cmd --prefix app ci`. Copy the root `.env.example` to `app/.env.local` and set the following values for the local Testnet deployment:
