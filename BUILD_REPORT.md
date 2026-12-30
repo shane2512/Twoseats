@@ -6,7 +6,7 @@
 | --- | --- |
 | 0 Migration audit | PASS |
 | 1 Contract adaptation | PASS locally, archival restoration remains unverified |
-| 2 Testnet proof | PARTIAL, browser wallet signature pending |
+| 2 Testnet proof | PASS, CLI six-role flow and browser event signature verified |
 | 3 Functional frontend | PARTIAL, real browser role flows pending |
 | 4 Security and accessibility | PARTIAL, device and browser verification pending |
 | 5 Inspiration redesign | NOT STARTED, Shane's video required at gate |
@@ -77,7 +77,7 @@ Phase 0 gate evidence: npm.cmd --prefix app ci --no-audit --no-fund and npm.cmd 
 
 ## v2 migration audit
 
-The v1 phase statuses above refer to the superseded mentor-clinic product. For v2, Phase 0 audit and the local Phase 1 contract gate passed. Phase 2 has live CLI evidence but remains blocked on a real browser-wallet signature. Phase 3 is implemented in part and not verified end to end. Phases 4 through 7 remain open. See MIGRATION_REPORT.md for preserved work and old-chain evidence. At the time of the initial migration audit no v2 deployment or proof existed; subsequent Testnet IDs and evidence are recorded below. Public URL and browser proof remain absent.
+The v1 phase statuses above refer to the superseded mentor-clinic product. For v2, Phase 0 audit, local Phase 1 contract gate and Phase 2 Testnet proof passed. Phase 3 is implemented in part and not verified end to end. Phases 4 through 7 remain open. See MIGRATION_REPORT.md for preserved work and old-chain evidence. Subsequent Testnet IDs and evidence are recorded below; no public URL exists.
 
 The prior v1 Testnet contract was deployed at CAGPEQ66JCWPHJIPOVWWFHECAJXPVQ4VQG43HIT2MT3XJMTDJADT6X3O. Confirmed settlement and both expiry reclaims are recorded in MIGRATION_REPORT.md. The prior blanket statement that no deployment or transactions existed is superseded by this audit.
 
@@ -126,6 +126,12 @@ A Testnet-only WalletConnect path was added using @walletconnect/universal-provi
 
 - Commit 518acaa adds mobile wallet groundwork. Commit 1434905 records the transaction hash, earliest possible ledger and expiry before broadcast; a retry is unlocked only when RPC still covers the relevant ledger range and confirms the transaction was absent after expiry. Existing hash-only records stay locked pending manual verification.
 - PASS: `npm.cmd --prefix app run test:unit` after the recovery change, including pending-record parsing and expiry boundary tests. Lint and production build also passed after this change. The local wallet check returned HTTP 200 at http://127.0.0.1:3037/; HTTP availability is not signature evidence.
-- BLOCKED: Shane's actual Varial Testnet signature is still needed to complete the browser-wallet gate. He indicated he will sign but no confirmed transaction has been supplied. Shane subsequently supplied a Reown project ID, configured in the ignored local app/.env.local. The mobile path additionally needs an approved public HTTPS deployment, the origin allowlisted in Reown and a real phone test. Phase 5 redesign remains gated on the inspiration video after earlier phase gates.
-- Phase 2 is PARTIAL, Phase 3 and 4 work is PARTIAL, and Phases 5–7 are NOT VERIFIED. No public URL or browser/device acceptance evidence exists. Next: sign the displayed local Testnet verification transaction and report its confirmation; arrange an authorized HTTPS deployment and allowlist its origin in Reown.
+- At that checkpoint, the Varial signature remained pending; it was subsequently confirmed below. Shane supplied a Reown project ID, configured in the ignored local app/.env.local. The mobile path needs an approved public HTTPS deployment, the origin allowlisted in Reown and a real phone test. Phase 5 redesign remains gated on the inspiration video after earlier phase gates.
+- At that checkpoint Phase 2 was partial; its later result is recorded below. Phase 3 and 4 work remains PARTIAL, and Phases 5–7 are NOT VERIFIED. No public URL or full application browser/device acceptance evidence exists.
 - After the project ID was configured locally, `npm.cmd --prefix app run build` passed with `.env.local` loaded. This establishes build compatibility only; it does not establish that the project or any wallet session works over HTTPS.
+
+### Confirmed browser wallet and current gate
+
+- Shane signed a real Varial Testnet transaction creating unfunded event `b8fafc7b24662407fbe6ef271b8471dcc4ee03798b05fa450ccaa289d22f8a63`. RPC returned SUCCESS at ledger 6524717 for [transaction 04cf2696e0dd3ae3456771a675c5437fc91d4736fbbb4ace046930cf897005b5](https://stellar.expert/explorer/testnet/tx/04cf2696e0dd3ae3456771a675c5437fc91d4736fbbb4ace046930cf897005b5). The 1 XLM voucher price was not funded; actual network fee was 2,872,063 stroops versus a displayed maximum of 3,307,018.
+- `node app/tests/verify-v2-browser.cjs` passed: checked RPC status, ledger, transaction hash, organizer signature, returned event ID and live contract state including organizer, vendor, price and zero funding. Raw RPC evidence and verification script were committed in 79b2f9b. The script uses generated `.proof-build` bindings and RPC transaction history, which is retained only for a limited time.
+- This supersedes earlier statements that browser signing was pending. Phase 2's documented Testnet proof gate is PASS. Phase 3 remains PARTIAL: this was a dedicated local verification page, not the complete six-role consumer application flow. Phase 4 device/accessibility checks, Phase 5 reference video, and public HTTPS remain unverified. Next: independently approve and verify all application role flows, then complete the Phase 4 gates. No public URL exists.

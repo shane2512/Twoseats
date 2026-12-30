@@ -1,8 +1,8 @@
 ﻿# TwoSeats
 
-Two communities can each fund one seat at a shared mentor clinic with test XLM. Each club nominates its own learner. Both learners must accept, and the provider must confirm before the ledger cutoff to receive the two contributions. From the cutoff onward, each funded club can independently reclaim its share if the booking remains unsettled.
+TwoSeats is a Testnet event networking application. Two attendees from different approved communities can consent to a sponsored experience, which the designated vendor redeems once. The organizer can reclaim remaining funds after expiry.
 
-TwoSeats verifies booking authorization and transfers. Attendance, learner eligibility and mentoring quality are outside its verification. Use Stellar Testnet only. Keep contact and meeting details private.
+The contract verifies authorization and transfers; it does not prove attendance or experience quality. Use Stellar Testnet only. Keep contact details private.
 
 ## Local contract verification on Windows
 
@@ -21,7 +21,7 @@ The native Testnet XLM contract is `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RM
 
 ## Live evidence
 
-Testnet CLI deployments and transaction receipts are recorded below. Real browser wallet signatures, public HTTPS and separate-device verification are **NOT VERIFIED**.
+Testnet CLI deployments and transaction receipts are recorded below. A browser-wallet event creation has been verified; public HTTPS, separate-device verification and complete application role flows remain **NOT VERIFIED**.
 
 The typed client can be checked with `app/node_modules/.bin/tsc.cmd --project app/tsconfig.json`. The source binding comes from the compiled contract interface. Live CLI proof uses disposable Testnet accounts in the operating system credential store. Human wallet signatures use Varial on Testnet.
 
@@ -31,7 +31,7 @@ The v2 Testnet contract is `CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVW
 
 A local six-account Testnet run created event `c1233470d57177e0aee5c30df41c6c535aa7a25731d21bd3598eb6baaa309a5f` and voucher `0455200a3ad82222686be4d43cc4eb45cf4e8748122441ac073793e241033940`. Its [vendor redemption](https://stellar.expert/explorer/testnet/tx/0a369ca2cbb10917c89ad2d584e6efdbc5c80c4ee0f9cb5c207cda9522a47235) paid 1 test XLM. A separate expired event returned 3 test XLM to the sponsor through its [reclaim transaction](https://stellar.expert/explorer/testnet/tx/7d3bfbd43bd20ab7f6a2d1f4d44d936990024b528b10d834eac81736d73f9a56). The settlement event subsequently returned its remaining 2 test XLM through its [reclaim transaction](https://stellar.expert/explorer/testnet/tx/0f2bcaa9a5c51537e7dc1850ba351f22019a0717d790f1b37177a3b0ba92f448).
 
-The consumer application, browser wallet verification, independent-device testing and public HTTPS release remain unverified. See [BUILD_REPORT.md](BUILD_REPORT.md) for detailed status and [MIGRATION_REPORT.md](MIGRATION_REPORT.md) for the v1 audit.
+An unfunded event was created using a real Varial browser signature in [this confirmed Testnet transaction](https://stellar.expert/explorer/testnet/tx/04cf2696e0dd3ae3456771a675c5437fc91d4736fbbb4ace046930cf897005b5). Full consumer application role flows, independent-device testing and public HTTPS release remain unverified. See [BUILD_REPORT.md](BUILD_REPORT.md) for detailed status and [MIGRATION_REPORT.md](MIGRATION_REPORT.md) for the v1 audit.
 
 ## Run the v2 application locally
 
@@ -46,6 +46,6 @@ TWOSEATS_ORIGIN=http://127.0.0.1:3000
 
 Use an existing directory for the SQLite path. The database binds itself to the configured origin and contract. Retain it on durable storage for metadata and private profiles. Changing either setting requires a planned data migration. Start the local server with `npm.cmd --prefix app run dev -- --hostname 127.0.0.1`, then open `http://127.0.0.1:3000` in a browser with Varial configured for Testnet.
 
-The configured origin must match the actual browser origin exactly. Set the public origin to HTTPS for deployment and use durable, access-controlled storage. Public release and mobile WalletConnect are not yet configured.
+The configured origin must match the actual browser origin exactly. Set the public origin to HTTPS for deployment and use durable, access-controlled storage. Mobile WalletConnect requires `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`, an allowlisted HTTPS origin and a real phone test. Public release remains unconfigured.
 
 Checks include `npm.cmd --prefix app run test:unit`, `npm.cmd --prefix app run lint`, `npm.cmd --prefix app run typecheck`, and `npm.cmd --prefix app run build`. The live contract and browser evidence, remaining gates, and transaction links are in [BUILD_REPORT.md](BUILD_REPORT.md).
