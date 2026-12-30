@@ -348,6 +348,28 @@ impl TwoSeatsV2 {
         Ok(())
     }
 
+    pub fn reject_member(
+        env: Env,
+        event_id: Id,
+        community_id: Id,
+        attendee: Address,
+    ) -> Result<(), Error> {
+        let event: Event = load(&env, &Key::Event(event_id.clone()))?;
+        before_end(&env, &event)?;
+        let community: Community = load(
+            &env,
+            &Key::Community(event_id.clone(), community_id.clone()),
+        )?;
+        community.admin.require_auth();
+        let key = Key::Member(event_id.clone(), attendee.clone());
+        let member: Member = load(&env, &key)?;
+        if !community.approved || member.approved || member.community != community_id {
+            return Err(Error::State);
+        }
+        env.storage().persistent().remove(&key);
+        emit(&env, "reject", &event_id, (community_id, attendee));
+        Ok(())
+    }
     pub fn propose_pair(
         env: Env,
         event_id: Id,
@@ -543,3 +565,8 @@ impl TwoSeatsV2 {
         load(&env, &Key::Pair(event_id, id))
     }
 }
+
+#[cfg(test)]
+extern crate std;
+#[cfg(test)]
+mod tests;
