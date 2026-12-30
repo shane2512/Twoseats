@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Client } from "../../../lib/stellar/v2/client";
 import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../../lib/stellar/client";
 import { services } from "../../../lib/server/services";
@@ -30,7 +31,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         <dt>Reserved</dt><dd>{xlm(event.reserved)}</dd>
         <dt>Event opens</dt><dd>{new Date(Number(event.opens_at) * 1000).toUTCString()}</dd>
         <dt>Event closes</dt><dd>{new Date(Number(event.expires_at) * 1000).toUTCString()}</dd>
-      </dl><p>Attendees pay no service price. Wallet network fees may apply.</p>
+      </dl><p>Attendees pay no service price. Wallet network fees may apply.</p><p><Link href={"/events/" + id + "/fund"}>Fund this event</Link></p>
     </main>;
   } catch {
     return <main><h1>Event unavailable</h1><p>We could not read this event from Testnet. Check the ID and try again.</p></main>;

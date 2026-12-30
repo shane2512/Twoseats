@@ -1,0 +1,88 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import type { AssembledTransaction, Result } from "@stellar/stellar-sdk/contract";
+import { Api, Server } from "@stellar/stellar-sdk/rpc";
+import { getNetworkDetails, requestAccess } from "@stellar/varial-sdk";
+import { TESTNET_PASSPHRASE, TESTNET_RPC, submitPrepared } from "../../lib/stellar/client";
+import { signWithVarial } from "../../lib/stellar/varial";
+
+type Review = { account:string; tx:AssembledTransaction<Result<null>>; fee:string; summary:string };
+export default function TransactionAction({label, storageKey, summary, prepare, onConfirmed}: {
+  label:string;
+  storageKey:string;
+  summary:string;
+  prepare:(account:string)=>Promise<AssembledTransaction<Result<null>>>;
+  onConfirmed:()=>Promise<void>;
+}) {
+  const [review,setReview] = useState<Review>();
+  const [message,setMessage] = useState("");
+  const [hash,setHash] = useState("");
+  const [busy,setBusy] = useState(false);
+
+  useEffect(() => {
+    const pending = localStorage.getItem(storageKey);
+    if (!pending || !/^[a-f0-9]{64}$/.test(pending)) return;
+    setHash(pending);
+    setMessage("Checking the previous transaction.");
+    void (async () => {
+      try {
+        const result = await new Server(TESTNET_RPC, {timeout:10000}).getTransaction(pending);
+        if (result.status === Api.GetTransactionStatus.SUCCESS) {
+          await onConfirmed();
+          localStorage.removeItem(storageKey);
+          setMessage("Confirmed on ledger " + result.ledger + ".");
+        } else if (result.status === Api.GetTransactionStatus.FAILED) {
+          localStorage.removeItem(storageKey);
+          setHash("");
+          setMessage("The previous transaction failed. You can try again.");
+        } else setMessage("The previous transaction is not yet confirmed. Check its status before retrying.");
+      } catch { setMessage("Could not check the previous transaction. Reconnect and refresh."); }
+    })();
+  }, [storageKey, onConfirmed]);
+
+  async function reviewTransaction() {
+    setBusy(true);
+    try {
+      const network = await getNetworkDetails();
+      if (network.error || network.networkPassphrase !== TESTNET_PASSPHRASE) throw new Error("Select Stellar Testnet in Varial.");
+      const wallet = await requestAccess();
+      if (wallet.error || !wallet.address) throw new Error(wallet.error?.message || "Connect your wallet.");
+      const tx = await prepare(wallet.address);
+      if (tx.simulation && Api.isSimulationError(tx.simulation)) throw new Error(tx.simulation.error);
+      tx.result.unwrap();
+      const envelope = TransactionBuilder.fromXdr(tx.toXdr(), TESTNET_PASSPHRASE);
+      if (!(envelope instanceof Transaction)) throw new Error("Unexpected transaction.");
+      setReview({account:wallet.address, tx, fee:envelope.fee, summary});
+      setMessage("Review the details and fee before signing.");
+    } catch (error) { setMessage(error instanceof Error ? error.message || "Could not prepare the transaction." : "Could not prepare the transaction."); }
+    finally { setBusy(false); }
+  }
+
+  async function submit() {
+    if (!review) return;
+    setBusy(true);
+    try {
+      setMessage("Review the transaction in your wallet.");
+      const result = await submitPrepared(review.tx, review.account, signWithVarial, pending => {
+        localStorage.setItem(storageKey,pending);
+        setHash(pending);
+        setMessage("Waiting for ledger confirmation.");
+      });
+      if (result.status === "CONFIRMED") {
+        await onConfirmed();
+        localStorage.removeItem(storageKey);
+        setMessage("Confirmed on ledger " + result.ledger + ".");
+      } else setMessage("Transaction status: " + result.status + ". Check ledger status before retrying.");
+    } catch (error) { setMessage(error instanceof Error ? error.message || "Transaction failed." : "Transaction failed."); }
+    finally { setBusy(false); }
+  }
+
+  return <section>
+    {!review && <button disabled={busy || !!hash} onClick={()=>void reviewTransaction()}>{label}</button>}
+    {review && !hash && <div><p>{review.summary}</p><p>Account: {review.account}</p><p>Network: Stellar Testnet</p><p>Maximum fee: {review.fee} stroops</p><button disabled={busy} onClick={()=>void submit()}>Sign and submit</button></div>}
+    <p role="status">{message}</p>
+    {hash && <a href={"https://stellar.expert/explorer/testnet/tx/" + hash}>View transaction</a>}
+  </section>;
+}

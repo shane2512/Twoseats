@@ -1,0 +1,10 @@
+const assert = require("node:assert/strict");
+const {stroops,displayXlm,eventId} = require("../.auth-build/stellar/v2-client.js");
+assert.equal(stroops("0.0000001"),1n);
+assert.equal(stroops("3.5802467"),35802467n);
+assert.equal(displayXlm(35802467n),"3.5802467 test XLM");
+assert.throws(()=>stroops("1.00000001"));
+assert.throws(()=>stroops("0"));
+assert.throws(()=>stroops("922337203685.4775808"));
+assert.throws(()=>eventId("bad"));
+assert.equal(eventId("ab".repeat(32)).length,32);
