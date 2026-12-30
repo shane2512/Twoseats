@@ -77,7 +77,7 @@ Phase 0 gate evidence: npm.cmd --prefix app ci --no-audit --no-fund and npm.cmd 
 
 ## v2 migration audit
 
-The v1 phase statuses above refer to the superseded mentor-clinic product. For v2, Phase 0 audit and the local Phase 1 contract gate passed. Phase 2 has live CLI evidence but remains blocked on a real browser-wallet signature. Phase 3 is implemented in part and not verified end to end. Phases 4 through 7 remain open. See MIGRATION_REPORT.md for preserved work and old-chain evidence. No v2 event, pair, voucher, deployment, public URL or browser proof exists.
+The v1 phase statuses above refer to the superseded mentor-clinic product. For v2, Phase 0 audit and the local Phase 1 contract gate passed. Phase 2 has live CLI evidence but remains blocked on a real browser-wallet signature. Phase 3 is implemented in part and not verified end to end. Phases 4 through 7 remain open. See MIGRATION_REPORT.md for preserved work and old-chain evidence. At the time of the initial migration audit no v2 deployment or proof existed; subsequent Testnet IDs and evidence are recorded below. Public URL and browser proof remain absent.
 
 The prior v1 Testnet contract was deployed at CAGPEQ66JCWPHJIPOVWWFHECAJXPVQ4VQG43HIT2MT3XJMTDJADT6X3O. Confirmed settlement and both expiry reclaims are recorded in MIGRATION_REPORT.md. The prior blanket statement that no deployment or transactions existed is superseded by this audit.
 
@@ -121,3 +121,10 @@ In event a427dbff95b79968f1c1ba7235e64de8c169877ce881e01f96bac349bcfa565a, vouch
 ### Mobile wallet groundwork
 
 A Testnet-only WalletConnect path was added using @walletconnect/universal-provider 2.26.2. It requests stellar:testnet, transaction signing and SEP-53 message signing. It validates the selected account before and after wallet requests, and transaction submission verifies the returned signature and configured contract hash. The mobile pairing URI is presented as a QR code or copyable link. Typecheck, lint, configuration guard tests and the production build passed. This path is NOT VERIFIED with an actual wallet. It requires a WalletConnect/Reown project ID, an allowlisted public HTTPS origin and a separate phone test. Desktop browser wallet verification also remains pending.
+
+### Latest recovery and next actions
+
+- Commit 518acaa adds mobile wallet groundwork. Commit 1434905 records the transaction hash, earliest possible ledger and expiry before broadcast; a retry is unlocked only when RPC still covers the relevant ledger range and confirms the transaction was absent after expiry. Existing hash-only records stay locked pending manual verification.
+- PASS: `npm.cmd --prefix app run test:unit` after the recovery change, including pending-record parsing and expiry boundary tests. Lint and production build also passed after this change. The local wallet check returned HTTP 200 at http://127.0.0.1:3037/; HTTP availability is not signature evidence.
+- BLOCKED: Shane's actual Varial Testnet signature is still needed to complete the browser-wallet gate. He indicated he will sign but no confirmed transaction has been supplied. The mobile path additionally needs a Reown project ID, an approved public HTTPS deployment and a real phone test. Shane indicated he needs to create a project. Phase 5 redesign remains gated on the inspiration video after earlier phase gates.
+- Phase 2 is PARTIAL, Phase 3 and 4 work is PARTIAL, and Phases 5–7 are NOT VERIFIED. No public URL or browser/device acceptance evidence exists. Next: sign the displayed local Testnet verification transaction and report its confirmation; create a Reown project and provide its public project ID; arrange an authorized HTTPS deployment separately.
