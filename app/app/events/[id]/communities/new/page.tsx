@@ -22,7 +22,7 @@ export default function RegisterCommunity({params}: {params:Promise<{id:string}>
   },[id]);
 
   return <main><h1>Register a community</h1>
-    <p>The organizer must approve your community. Your wallet will be its admin and can approve member requests.</p>
+    <p>The organizer must approve your community. Your wallet will be its admin and can approve member requests. Sign in with your wallet to save the public details before reviewing the transaction.</p>
     <label htmlFor="community-name">Community name</label><input id="community-name" value={name} onChange={e=>setName(e.target.value)} maxLength={80}/>
     <label htmlFor="community-description">Public description</label><textarea id="community-description" value={description} onChange={e=>setDescription(e.target.value)} maxLength={500}/>
     <TransactionAction label="Connect wallet and review" storageKey={"community:"+id}

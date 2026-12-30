@@ -32,3 +32,20 @@ The v2 Testnet contract is `CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVW
 A local six-account Testnet run created event `c1233470d57177e0aee5c30df41c6c535aa7a25731d21bd3598eb6baaa309a5f` and voucher `0455200a3ad82222686be4d43cc4eb45cf4e8748122441ac073793e241033940`. Its [vendor redemption](https://stellar.expert/explorer/testnet/tx/0a369ca2cbb10917c89ad2d584e6efdbc5c80c4ee0f9cb5c207cda9522a47235) paid 1 test XLM. A separate expired event returned 3 test XLM to the sponsor through its [reclaim transaction](https://stellar.expert/explorer/testnet/tx/7d3bfbd43bd20ab7f6a2d1f4d44d936990024b528b10d834eac81736d73f9a56). The settlement event retains 2 test XLM until its own expiry.
 
 The consumer application, browser wallet verification, independent-device testing and public HTTPS release remain unverified. See [BUILD_REPORT.md](BUILD_REPORT.md) for detailed status and [MIGRATION_REPORT.md](MIGRATION_REPORT.md) for the v1 audit.
+
+## Run the v2 application locally
+
+Use Node 26.12.1 and npm 11.11.0. Install packages with `npm.cmd --prefix app ci`. Copy the root `.env.example` to `app/.env.local` and set the following values for the local Testnet deployment:
+
+```text
+NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID=CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVWOUPV
+NEXT_PUBLIC_TWOSEATS_V2_WASM_HASH=7056ae08e79c14a62a8baa9fb207d565588faa0fab43f8d3f5139f32b3724640
+TWOSEATS_DB_PATH=D:\twoseats\.tools\twoseats-local.db
+TWOSEATS_ORIGIN=http://127.0.0.1:3000
+```
+
+Use an existing directory for the SQLite path. The database binds itself to the configured origin and contract. Retain it on durable storage for metadata and private profiles. Changing either setting requires a planned data migration. Start the local server with `npm.cmd --prefix app run dev -- --hostname 127.0.0.1`, then open `http://127.0.0.1:3000` in a browser with Varial configured for Testnet.
+
+The configured origin must match the actual browser origin exactly. Set the public origin to HTTPS for deployment and use durable, access-controlled storage. Public release and mobile WalletConnect are not yet configured.
+
+Checks include `npm.cmd --prefix app run test:unit`, `npm.cmd --prefix app run lint`, `npm.cmd --prefix app run typecheck`, and `npm.cmd --prefix app run build`. The live contract and browser evidence, remaining gates, and transaction links are in [BUILD_REPORT.md](BUILD_REPORT.md).

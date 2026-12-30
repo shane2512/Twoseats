@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const {stroops,displayXlm,eventId} = require("../.auth-build/stellar/v2-client.js");
+const {stroops,displayXlm,eventId} = require("../.test-build/stellar/v2-client.js");
 assert.equal(stroops("0.0000001"),1n);
 assert.equal(stroops("3.5802467"),35802467n);
 assert.equal(displayXlm(35802467n),"3.5802467 test XLM");

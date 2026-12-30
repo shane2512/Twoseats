@@ -19,11 +19,12 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
       const community=(await chain.read_community({event_id:Buffer.from(id,"hex"),id:bytes})).result.unwrap();
       if (community.admin!==admin) throw new Error("Community state mismatch.");
       let name="Public details unavailable";
+      let description="";
       try {
         const metadata=await store.get(Buffer.from(community.metadata).toString("hex"));
-        if(metadata?.kind==="community") name=metadata.name;
+        if(metadata?.kind==="community") { name=metadata.name; description=metadata.description; }
       } catch { /* Community state remains available if metadata is unavailable. */ }
-      return {id:communityId,admin,approved:community.approved,name};
+      return {id:communityId,admin,approved:community.approved,name,description};
     }));
     return Response.json({communities,limited:true},{headers:{"Cache-Control":"no-store"}});
   } catch {

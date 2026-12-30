@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { eventMetadata, communityMetadata, metadataHash } = require("../.metadata-build/metadata.js");
+const { eventMetadata, communityMetadata, metadataHash } = require("../.test-build/metadata.js");
 (async () => {
   const event = eventMetadata({ title: "  Cafe\u0301 ", description: "Meet", opensAt: "100", expiresAt: "200" });
   assert.equal(event.title, "Caf\u00e9");

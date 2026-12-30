@@ -64,9 +64,11 @@ export class Profiles {
     const alias = safeText(input.alias, 50, true);
     const availability = safeText(input.availability, 120, false);
     const interests = [...new Set(input.interests.map(value => safeText(value, 30, true)))].sort();
-    if (input.optedIn) {
+    const existing = this.db.prepare("SELECT 1 FROM profiles WHERE event_id = ? AND address = ?").get(eventId, address);
+    if (input.optedIn || !existing) {
       const member = await this.member(id, address);
-      if (!member?.approved || member.used) throw new Error("An approved unused membership is required.");
+      if (!member) throw new Error("A community membership request is required.");
+      if (input.optedIn && (!member.approved || member.used)) throw new Error("An approved unused membership is required.");
       const event = (await this.chain.read_event({event_id: id})).result.unwrap();
       const now = BigInt((await this.rpc.getLatestLedger()).closeTime);
       if (event.closed || now >= event.expires_at) throw new Error("This event has closed.");
@@ -94,16 +96,20 @@ export class Profiles {
     if (!member?.approved || member.used) throw new Error("An approved unused membership is required.");
     const state = event.result.unwrap();
     if (state.closed || BigInt(latest.closeTime) >= state.expires_at) throw new Error("This event has closed.");
-    const rows = this.db.prepare("SELECT address, alias, interests, availability FROM profiles WHERE event_id = ? AND opted_in = 1 AND address <> ? ORDER BY address").all(eventId, address) as {address: string; alias: string; interests: string; availability: string}[];
+    const rows = this.db.prepare("SELECT address FROM profiles WHERE event_id = ? AND opted_in = 1 AND address <> ? ORDER BY address").all(eventId, address) as {address: string}[];
     const myInterests = new Set(JSON.parse(own.interests) as string[]);
     const matches: (Profile & { score: number })[] = [];
     for (const row of rows) {
       const candidate = await this.member(id, row.address);
       if (!candidate?.approved || candidate.used || Buffer.from(candidate.community).equals(Buffer.from(member.community))) continue;
-      const interests = JSON.parse(row.interests) as string[];
-      const shared = interests.filter(interest => myInterests.has(interest));
-      matches.push({ address: row.address, alias: row.alias, availability: row.availability, interests: shared, score: shared.length });
+
+      const current = this.db.prepare("SELECT alias, interests, availability FROM profiles WHERE event_id = ? AND address = ? AND opted_in = 1").get(eventId,row.address) as {alias:string;interests:string;availability:string} | undefined;
+      if (!current) continue;
+      const latestInterests = JSON.parse(current.interests) as string[];
+      const latestShared = latestInterests.filter(interest => myInterests.has(interest));
+      matches.push({ address: row.address, alias: current.alias, availability: current.availability, interests: latestShared, score: latestShared.length });
     }
+    if (!this.db.prepare("SELECT 1 FROM profiles WHERE event_id = ? AND address = ? AND opted_in = 1").get(eventId,address)) throw new Error("Opt in to discover people.");
     matches.sort((a, b) => b.score - a.score || a.address.localeCompare(b.address));
     return matches.map(({score: _score, ...profile}) => profile);
   }

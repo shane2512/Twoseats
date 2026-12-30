@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { DatabaseSync } = require("node:sqlite");
 const { Keypair } = require("@stellar/stellar-sdk");
-const { WalletSessions } = require("../.auth-build/server/auth.js");
+const { WalletSessions } = require("../.test-build/server/auth.js");
 const db = new DatabaseSync(":memory:");
 const auth = new WalletSessions(db, "https://example.test");
 const key = Keypair.random();
@@ -21,3 +21,7 @@ assert.throws(() => auth.verify(key.publicKey(), third.nonce, attackerSignature,
 auth.revoke(token);
 assert.equal(auth.resolve(token, 102), undefined);
 assert.throws(() => new WalletSessions(new DatabaseSync(":memory:"), "http://example.test"));
+const limited = new WalletSessions(new DatabaseSync(":memory:"), "https://example.test");
+for (let i = 0; i < 5; i++) limited.issue(key.publicKey(), 100);
+assert.throws(() => limited.issue(key.publicKey(), 100), /Too many/);
+assert.doesNotThrow(() => limited.issue(key.publicKey(), 161));

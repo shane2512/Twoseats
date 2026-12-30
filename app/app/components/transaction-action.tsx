@@ -6,6 +6,7 @@ import type { AssembledTransaction, Result } from "@stellar/stellar-sdk/contract
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
 import { getNetworkDetails, requestAccess } from "@stellar/varial-sdk";
 import { TESTNET_PASSPHRASE, TESTNET_RPC, submitPrepared } from "../../lib/stellar/client";
+import { verifyV2Deployment } from "../../lib/stellar/v2-client";
 import { signWithVarial } from "../../lib/stellar/varial";
 
 type Review = { account:string; tx:AssembledTransaction<Result<unknown>>; fee:string; summary:string };
@@ -49,6 +50,7 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
       if (network.error || network.networkPassphrase !== TESTNET_PASSPHRASE) throw new Error("Select Stellar Testnet in Varial.");
       const wallet = await requestAccess();
       if (wallet.error || !wallet.address) throw new Error(wallet.error?.message || "Connect your wallet.");
+      await verifyV2Deployment();
       const tx = await prepare(wallet.address);
       if (tx.simulation && Api.isSimulationError(tx.simulation)) throw new Error(tx.simulation.error);
       tx.result.unwrap();
@@ -65,6 +67,7 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
     setBusy(true);
     try {
       setMessage("Review the transaction in your wallet.");
+      await verifyV2Deployment();
       const result = await submitPrepared(review.tx, review.account, signWithVarial, pending => {
         localStorage.setItem(storageKey,pending);
         setHash(pending);

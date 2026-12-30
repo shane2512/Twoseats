@@ -12,3 +12,4 @@
 /app/.auth-build/
 /app/.metadata-build/
 /contract-v2/test_snapshots/
+/app/.test-build/

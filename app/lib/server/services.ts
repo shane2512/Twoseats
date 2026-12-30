@@ -17,8 +17,15 @@ export function services(): Services {
   const db = new DatabaseSync(path);
   db.exec(`PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS request_limits (key TEXT NOT NULL, time INTEGER NOT NULL) STRICT;
-    CREATE INDEX IF NOT EXISTS request_limits_time ON request_limits(time);`);
+    CREATE INDEX IF NOT EXISTS request_limits_time ON request_limits(time);
+    CREATE TABLE IF NOT EXISTS deployment_config (id INTEGER PRIMARY KEY CHECK(id=1), contract TEXT NOT NULL, origin TEXT NOT NULL) STRICT;`);
   const sessions = new WalletSessions(db, origin);
+  db.prepare("INSERT OR IGNORE INTO deployment_config VALUES (1, ?, ?)").run(contract, origin);
+  const binding = db.prepare("SELECT contract, origin FROM deployment_config WHERE id = 1").get() as {contract:string;origin:string};
+  if (binding.contract !== contract || binding.origin !== origin) {
+    db.close();
+    throw new Error("Database deployment binding does not match the configured contract and origin.");
+  }
   state.twoSeatsServices = { db, sessions, profiles: new Profiles(db, sessions, contract), metadata: new MetadataStore(db), origin };
   return state.twoSeatsServices;
 }

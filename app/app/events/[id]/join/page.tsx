@@ -18,7 +18,7 @@ export default function Join({params}: {params:Promise<{id:string}>}) {
   const [optedIn,setOptedIn]=useState(false);
   const [status,setStatus]=useState("");
   const [recent,setRecent]=useState<{id:string;name:string;approved:boolean}[]>([]);
-  useEffect(()=>{void fetch("/api/events/"+id+"/communities",{cache:"no-store"}).then(r=>r.json()).then(data=>setRecent(data.communities || [])).catch(()=>{});},[id]);
+  useEffect(()=>{void fetch("/api/events/"+id+"/communities",{cache:"no-store"}).then(r=>{if(!r.ok) throw new Error(); return r.json();}).then(data=>setRecent(data.communities || [])).catch(()=>setStatus("Recent communities are unavailable. Use a community ID."));},[id]);
   const refresh=useCallback(async()=>{
     if (!address) return;
     setMember((await client().read_member({event_id:eventId(id),attendee:address})).result.unwrap());

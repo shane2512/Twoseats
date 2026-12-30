@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Communities from "../../components/communities";
+import ShareEvent from "../../components/share-event";
+import { Server } from "@stellar/stellar-sdk/rpc";
 import { Client } from "../../../lib/stellar/v2/client";
 import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../../lib/stellar/client";
 import { services } from "../../../lib/server/services";
@@ -17,6 +19,9 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
     const client = new Client({contractId, networkPassphrase: TESTNET_PASSPHRASE, rpcUrl: TESTNET_RPC});
     const tx = await client.read_event({event_id: Buffer.from(id, "hex")});
     const event = tx.result.unwrap();
+    const ledger = await new Server(TESTNET_RPC,{timeout:10000}).getLatestLedger();
+    const now = BigInt(ledger.closeTime);
+    const status = event.closed || now >= event.expires_at ? "Closed" : now < event.opens_at ? "Upcoming" : "Open";
     let details;
     try {
       const value = await services().metadata.get(Buffer.from(event.terms).toString("hex"));
@@ -24,6 +29,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
     } catch { /* Event data remains available when metadata storage is offline. */ }
     return <main><h1>{details?.title || "Event details"}</h1>
       <p>{details?.description || "Public event description is unavailable until its metadata can be verified."}</p>
+      <p>Status: {status}. Available vouchers: {(event.available/event.price).toString()}.</p><ShareEvent />
       <dl><dt>Event ID</dt><dd className="address">{id}</dd>
         <dt>Organizer</dt><dd className="address">{event.organizer}</dd>
         <dt>Vendor</dt><dd className="address">{event.vendor}</dd>

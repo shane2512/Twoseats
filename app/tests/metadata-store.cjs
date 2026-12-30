@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { DatabaseSync } = require("node:sqlite");
-const { MetadataStore } = require("../.auth-build/server/metadata-store.js");
+const { MetadataStore } = require("../.test-build/server/metadata-store.js");
 (async () => {
   const db = new DatabaseSync(":memory:");
   const store = new MetadataStore(db);

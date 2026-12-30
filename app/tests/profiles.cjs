@@ -1,8 +1,8 @@
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
-const { WalletSessions } = require("../.auth-build/server/auth.js");
-const { Profiles } = require("../.auth-build/server/profiles.js");
+const { WalletSessions } = require("../.test-build/server/auth.js");
+const { Profiles } = require("../.test-build/server/profiles.js");
 
 (async () => {
   const db = new DatabaseSync(":memory:");

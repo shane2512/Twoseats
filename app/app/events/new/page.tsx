@@ -5,6 +5,7 @@ import { StrKey, Transaction, TransactionBuilder, scValToNative } from "@stellar
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
 import { signIn, json } from "../../../lib/stellar/session";
 import { Client } from "../../../lib/stellar/v2/client";
+import { verifyV2Deployment } from "../../../lib/stellar/v2-client";
 import { eventMetadata, metadataHash } from "../../../lib/metadata";
 import { TESTNET_PASSPHRASE, TESTNET_RPC, submitPrepared } from "../../../lib/stellar/client";
 import { signWithVarial } from "../../../lib/stellar/varial";
@@ -84,6 +85,7 @@ export default function NewEvent() {
       const hashBytes = await metadataHash(terms);
       const hashHex = Array.from(hashBytes, byte => byte.toString(16).padStart(2,"0")).join("");
       if (saved.hash !== hashHex) throw new Error("The saved event details failed verification.");
+      await verifyV2Deployment();
       const client = new Client({contractId,publicKey:organizer,networkPassphrase:TESTNET_PASSPHRASE,rpcUrl:TESTNET_RPC});
       const nonce = crypto.getRandomValues(new BigUint64Array(1))[0] || 1n;
       const tx = await client.create_event({organizer,vendor:vendor.trim(),price:priceStroops,opens_at:BigInt(terms.opensAt),expires_at:BigInt(terms.expiresAt),terms:hashBytes,nonce}, {timeoutInSeconds:600});
@@ -103,6 +105,7 @@ export default function NewEvent() {
     setBusy(true);
     try {
       setStatus("Review the transaction in your wallet.");
+      await verifyV2Deployment();
       const result = await submitPrepared(review.tx, review.organizer, signWithVarial, txHash => {
         setHash(txHash);
         localStorage.setItem("twoseats-pending-event", txHash);
@@ -125,7 +128,7 @@ export default function NewEvent() {
     } finally { setBusy(false); }
   }
 
-  return <main><h1>Create an event</h1><p>These details are public. Keep contact and meeting information private.</p>
+  return <main><h1>Create an event</h1><p>These details are public. Keep contact and meeting information private.</p><p>First sign in with your wallet to save the details. You can review the fee before signing the event transaction.</p>
     <form onSubmit={event => {event.preventDefault(); void prepare();}}>
       <label htmlFor="title">Event name</label><input id="title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={100} required disabled={busy || !!hash} />
       <label htmlFor="description">Description</label><textarea id="description" value={description} onChange={e=>setDescription(e.target.value)} maxLength={500} required disabled={busy || !!hash} />
