@@ -7,9 +7,9 @@
 | 0 Migration audit | PASS |
 | 1 Contract adaptation | PASS locally, archival restoration remains unverified |
 | 2 Testnet proof | PASS, CLI six-role flow and browser event signature verified |
-| 3 Functional frontend | PARTIAL, real browser role flows pending |
-| 4 Security and accessibility | PARTIAL, device and browser verification pending |
-| 5 Inspiration redesign | NOT STARTED, Shane's video required at gate |
+| 3 Functional frontend | PARTIAL, six-wallet laptop redemption verified, app reclaim and rejection checks deferred |
+| 4 Security and accessibility | PARTIAL, device and full browser verification pending |
+| 5 Inspiration redesign | PARTIAL, recording received and landing route only, awaiting Shane's review |
 | 6 Public release | NOT STARTED |
 | 7 Final audit | NOT STARTED |
 
@@ -177,4 +177,24 @@ A Testnet-only WalletConnect path was added using @walletconnect/universal-provi
 ### Deferred checks and design handoff
 
 - Shane confirmed that the receipt still displayed Redeemed and linked to the transaction after refresh. He cannot sign further transactions now and requested skipping the remaining checks. Expiry reclaim through the app, negative UI flows, desktop accessibility walkthrough and separate-phone checks were not completed. Prior contract-host tests and Testnet CLI rejection/refund proofs remain valid within their documented scope, but do not establish these application/device checks. Phase 3 and Phase 4 remain PARTIAL; public HTTPS remains NOT VERIFIED.
-- The mandatory Phase 5 reference gate remains in force. No inspiration video has been supplied, and no Phase 5 redesign or timestamped analysis has been performed. Next: Shane can upload the inspiration video (or provide an explicit written alternative); assess its timestamps and map it to original UI work. Complete the deferred acceptance checks when feasible, and obtain separate authorization before public deployment.
+- At this checkpoint the team was waiting for the Phase 5 recording. Shane subsequently supplied it and limited the review to the landing page.
+
+### Phase 5 landing review
+
+Shane supplied `full (1).mp4`. [DESIGN_NOTES.md](DESIGN_NOTES.md) maps the 15.33-second clip to the landing animation and links the before and after captures. The initial local commits are `9cb7a3b` for analysis, baselines and dependencies, `c32f092` for the composition and links and `52e4256` for scroll-driven motion. No other route was redesigned. The existing Testnet wallet component is available in the landing dialog.
+
+During development a duplicate React key, a mobile transform conflict, the gallery spacing and the abrupt gray transition were corrected. Lint caught an unused import. The first production browser test interrupted a wheel animation with a scripted scroll. It now waits for scrolling to settle. Chrome also reported a missing favicon, addressed with an original SVG in the landing metadata.
+
+Commit `04eed06` refined the fade, poster spacing and tab icon. Commit `bac083b` added repeatable browser checks and screenshots.
+
+| Command from repository root | Result |
+| --- | --- |
+| `npm.cmd --prefix app run test:unit` | PASS for existing unit suites during landing work |
+| `npm.cmd --prefix app run build` | PASS for production webpack build |
+| `npm.cmd --prefix app run typecheck` and `npm.cmd --prefix app run lint` | PASS |
+| `npm.cmd --prefix app run start -- --hostname 127.0.0.1 --port 3000` | Local preview at [127.0.0.1:3000](http://127.0.0.1:3000/) |
+| `node app/tests/landing.mjs --capture` | PASS in installed Chrome, no recorded console or page errors. Omit `--capture` to leave the screenshots unchanged. |
+
+The landing checks cover overflow, heading placement and reduced motion at 1280×800, 360×800, 768×900, 844×390 and 320×640. At 1280 and 360 px they also check the menu links, Escape and focus return, wallet panel, pause/resume, rolling letters, all three steps, gray transition, gallery, final links and return to top. A separate check loaded the static reading order with JavaScript off. Desktop and narrow captures were reviewed visually.
+
+**Next action** — Shane reviews the landing scroll on the local preview and explicitly approves moving to other screens or supplies adjustments. The recording alone cannot establish precise input speed or easing. A physical phone, cross-browser accessibility, fresh signed transaction flows after redesign and public HTTPS are NOT VERIFIED. No wallet authorization, new chain operation, push or public deployment occurred in this pass.

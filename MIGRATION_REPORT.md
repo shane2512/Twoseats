@@ -22,3 +22,7 @@ Phase 2 used five local Testnet identities. The recorded settlement transferred 
 At the initial audit there was no production frontend or profile backend, and the existing screen was a local wallet proof page. Subsequent v2 deployment and implementation evidence is maintained in BUILD_REPORT.md.
 
 The unverified row describes the initial audit. Since then a separate v2 contract, live CLI six-role payout and refund, and a Varial browser-signed unfunded event have been verified. Full application role flows, phone use, independent device checks and public HTTPS remain unverified. Current transaction identifiers, balance evidence, implementation commits and next actions are recorded in BUILD_REPORT.md. Original v1 contract and recovery evidence remain preserved.
+
+## Landing review checkpoint
+
+The later six-wallet walkthrough on one laptop reached redemption and Shane confirmed the receipt survived refresh. See [BUILD_REPORT.md](BUILD_REPORT.md) for the event, pair, voucher, payout and open application checks. Only the v2 landing route has been redesigned. It reuses the existing wallet panel and links to discovery, ID lookup, creation and Help. Contract code, deployed instances, escrow, databases, wallet signing and separate role screens are unchanged. No transaction was submitted during the landing review.
