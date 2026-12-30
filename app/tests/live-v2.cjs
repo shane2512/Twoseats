@@ -48,8 +48,8 @@ async function makeEvent(label, duration) {
   log({event:label,id:hex(id),expiry:args.expires_at});
   return {id,expiry:args.expires_at};
 }
-async function setup(event) {
-  await write("fund pool","provider","fund_event",{event_id:event.id,amount:30_000_000n});
+async function setup(event, funded = true) {
+  if (funded) await write("fund pool","provider","fund_event",{event_id:event.id,amount:30_000_000n});
   const ids = [];
   for (const role of ["club-a","club-b"]) {
     const admin=keys[role];
@@ -106,4 +106,26 @@ async function main() {
   assert.equal(final.reserved,0n);
   log({sponsorBefore,sponsorAfter,fee:refund.fee,refund:30_000_000n,outcome:"PASS"});
 }
-main().catch(error=>{console.error(error);process.exitCode=1});
+async function negative() {
+  const event = await makeEvent("v2 negative", 1200n);
+  const meta = createHash("sha256").update("one community").digest();
+  const community = (await write("negative register","club-a","register_community",{event_id:event.id,admin:keys["club-a"],metadata:meta})).value;
+  await write("negative community approval","provider","approve_community",{event_id:event.id,community_id:community});
+  for (const role of ["learner-a","learner-b"]) {
+    const args = {event_id:event.id,community_id:community,attendee:keys[role]};
+    await write("negative join "+role,role,"request_join",args);
+    await write("negative approve "+role,"club-a","approve_member",args);
+  }
+  await reject("same community","learner-a","propose_pair",{event_id:event.id,a:keys["learner-a"],b:keys["learner-b"],nonce:1n,expiry:event.expiry},2);
+  await reject("repeat membership","learner-a","request_join",{event_id:event.id,community_id:community,attendee:keys["learner-a"]},4);
+  log({negativeEvent:hex(event.id),outcome:"PASS"});
+}
+async function insufficient() {
+  const event = await makeEvent("v2 insufficient", 1200n);
+  await setup(event, false);
+  const id = (await write("unfunded proposal","learner-a","propose_pair",{event_id:event.id,a:keys["learner-a"],b:keys["learner-b"],nonce:1n,expiry:event.expiry})).value;
+  await reject("insufficient pool","learner-b","accept_pair",{event_id:event.id,pair_id:id},8);
+  log({unfundedEvent:hex(event.id),outcome:"PASS"});
+}
+const run = process.argv[4] === "--negative" ? negative : process.argv[4] === "--insufficient" ? insufficient : main;
+run().catch(error=>{console.error(error);process.exitCode=1});

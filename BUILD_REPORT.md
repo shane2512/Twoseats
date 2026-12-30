@@ -84,3 +84,9 @@ Audit commands: git status --short --branch; git log -10 --oneline; cargo test -
 - A separate Testnet event 093943d65e03fef53216361aa22ddf7f03d2bba187d6942790857ac2493ddcf9 confirmed same-community proposal and duplicate membership were rejected during simulation. No transaction hash exists for those rejected simulations.
 - The settlement event c1233470d57177e0aee5c30df41c6c535aa7a25731d21bd3598eb6baaa309a5f retains 20,000,000 test stroops in available funds until expiry 1798645137. The sponsor can reclaim it after cutoff. The separate expiry-event refund does not reclaim this balance.
 - Compiled Wasm host check and v2 unit suite passed together: 13 tests using TWOSEATS_V2_WASM pointing at the verified build. Windows GNU integration-test linking initially failed with export ordinal too large; running the Wasm test as a library unit test succeeded.
+
+### Additional v2 evidence and work in progress
+
+- Same-community proposal and repeat membership were rejected in Testnet simulation in the negative event documented above. Unfunded event 76b63489017fcb244c0f918c8d1b62c4539240c06cdd23e3b92ec8cee2721336 rejected pair acceptance with contract error 8. These failed simulations have no transaction hashes.
+- Reusable typed v2 bindings and live proof are committed at 73d1275 and 1c1bd82. Phase 2 remains open pending the real browser wallet signature and additional live role/replay verification. The local wallet check is at http://127.0.0.1:3037/ while its server is running.
+- Independent Phase 3 groundwork: canonical public metadata at b263afe and wallet session verification at bf7acca. A public Testnet event lookup and landing page were built at 94d3e4b. The production build passed and an HTTP request to the known event rendered the actual vendor. These components do not complete the application or prove browser accessibility and wallet flows.
