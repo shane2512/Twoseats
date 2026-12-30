@@ -1,5 +1,6 @@
 body:has(> .ts-home) { background:#535353 }
 body:has(> .ts-home) > :is(header,footer) { display:none }
+@media (scripting:none) { .ts-home .home-nav button { display:none } }
 .ts-home {
   --edge:2.65vw;
   --fire:#ed3006;

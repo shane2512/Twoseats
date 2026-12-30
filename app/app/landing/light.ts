@@ -93,6 +93,12 @@ export function pathRenderer(ctx:CanvasRenderingContext2D) {
         ctx.fill();
       }
     }
+    // The approaching slab softens into gray before the white scene.
+    if(zoom>0){
+      ctx.fillStyle="#bcbcbc";
+      ctx.globalAlpha=.87*zoom;
+      ctx.fillRect(0,0,w,h);
+    }
     ctx.globalAlpha=1;
   };
 }

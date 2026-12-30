@@ -34,6 +34,7 @@ function animate(root:HTMLElement, light:CanvasRenderingContext2D, path:CanvasRe
         x(e.clientX); y(e.clientY);
       },{signal:listeners.signal});
       document.documentElement.addEventListener("pointerleave",()=>pointer.style.display="none",{signal:listeners.signal});
+      listeners.signal.addEventListener("abort",()=>pointer.style.display="none");
     }
     const intro=query(".intro");
     gsap.to("[data-roll]",{attr:{transform:"translate(0 -280)"},ease:"power2.inOut",duration:1,stagger:.083,
@@ -77,11 +78,11 @@ function animate(root:HTMLElement, light:CanvasRenderingContext2D, path:CanvasRe
 
     root.querySelectorAll(".poster").forEach((poster,i)=>{
       const start=at(12.55+i*.39);
-      sequence.fromTo(poster,{x:"-42vw",y:"15vh",rotationY:89,rotationZ:-6,scale:.62,autoAlpha:0},
-        {x:"-32vw",y:"10vh",rotationY:72,scale:.76,autoAlpha:1,duration:.18},start)
-        .to(poster,{x:0,y:0,rotationY:0,scale:1,duration:.55},start+.18)
-        .to(poster,{x:"35vw",y:"-11vh",rotationY:-60,scale:.85,duration:.48},start+.73)
-        .to(poster,{x:"51vw",rotationY:-89,scale:.62,autoAlpha:0,duration:.22},start+1.21);
+      sequence.fromTo(poster,{xPercent:-150,y:"15vh",rotationY:89,rotationZ:-6,scale:.62,autoAlpha:0},
+        {xPercent:-120,y:"10vh",rotationY:72,scale:.76,autoAlpha:1,duration:.18},start)
+        .to(poster,{xPercent:0,y:0,rotationY:0,scale:1,duration:.55},start+.18)
+        .to(poster,{xPercent:125,y:"-11vh",rotationY:-60,scale:.85,duration:.48},start+.73)
+        .to(poster,{xPercent:182,rotationY:-89,scale:.62,autoAlpha:0,duration:.22},start+1.21);
     });
     sequence.fromTo(".destination",{autoAlpha:0,rotationY:24,scale:.64,x:"-23vw",y:"10vh"},
       {autoAlpha:1,rotationY:0,x:0,y:0,scale:1,duration:.74,ease:"power2.out"},at(14.95));

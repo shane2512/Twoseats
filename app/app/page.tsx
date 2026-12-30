@@ -4,7 +4,10 @@ import { Arrow, Mark, Posters, Wordmark } from "./landing/art";
 import Controls from "./landing/controls";
 import Motion from "./landing/motion";
 
-export const metadata = {title:"TwoSeats | Meet someone at your event"};
+export const metadata = {
+  title:"TwoSeats | Meet someone at your event",
+  icons:{icon:"/twoseats.svg"},
+};
 
 const roles = [
   ["Organizers","Sponsor a shared experience."],
