@@ -34,6 +34,11 @@ export default function Join({params}: {params:Promise<{id:string}>}) {
     try {
       const account=await signIn();
       setAddress(account);
+      setMember(undefined);
+      setAlias("");
+      setInterests("");
+      setAvailability("");
+      setOptedIn(false);
       const saved=await json(await fetch("/api/events/"+id+"/profile",{cache:"no-store"}));
       if (saved.profile) {
         setAlias(saved.profile.alias);
