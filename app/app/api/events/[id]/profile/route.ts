@@ -3,7 +3,17 @@ import { assertOrigin, jsonBody, limit, services } from "../../../../../lib/serv
 
 export const runtime = "nodejs";
 type Context = {params: Promise<{id:string}>};
-export async function PUT(request: Request, {params}: Context) {
+export async function GET(_request: Request, {params}: Context) {
+  try {
+    const {db, profiles, sessions} = services();
+    const token = (await cookies()).get("twoseats_session")?.value || "";
+    if (!sessions.resolve(token)) throw new Error("Sign in again.");
+    limit(db, token, 30);
+    return Response.json({profile:profiles.get(token, (await params).id) || null}, {headers:{"Cache-Control":"no-store"}});
+  } catch {
+    return Response.json({error:"Could not load your profile."}, {status:400, headers:{"Cache-Control":"no-store"}});
+  }
+}export async function PUT(request: Request, {params}: Context) {
   try {
     const {db, profiles, sessions, origin} = services();
     assertOrigin(request, origin);

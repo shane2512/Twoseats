@@ -51,6 +51,12 @@ export class Profiles {
     return tx.result.unwrap();
   }
 
+  get(token: string, eventId: string) {
+    const address = this.account(token);
+    eventBytes(eventId);
+    const row = this.db.prepare("SELECT alias, interests, availability, opted_in FROM profiles WHERE event_id = ? AND address = ?").get(eventId, address) as {alias:string; interests:string; availability:string; opted_in:number} | undefined;
+    return row && {alias:row.alias, interests:JSON.parse(row.interests) as string[], availability:row.availability, optedIn:row.opted_in === 1};
+  }
   async put(token: string, eventId: string, input: Input) {
     const address = this.account(token);
     const id = eventBytes(eventId);

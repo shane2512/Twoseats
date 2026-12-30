@@ -8,3 +8,7 @@
 **/.soroban/
 *.tsbuildinfo
 /contract/test_snapshots/
+/app/.proof-build/
+/app/.auth-build/
+/app/.metadata-build/
+/contract-v2/test_snapshots/
