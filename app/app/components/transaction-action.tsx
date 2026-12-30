@@ -6,6 +6,7 @@ import type { AssembledTransaction, Result } from "@stellar/stellar-sdk/contract
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
 import { walletAccess, walletSignTransaction } from "../../lib/stellar/wallet";
 import { TESTNET_PASSPHRASE, TESTNET_RPC, submitPrepared } from "../../lib/stellar/client";
+import { parsePending, safelyExpired } from "../../lib/stellar/pending";
 import { verifyV2Deployment } from "../../lib/stellar/v2-client";
 
 
@@ -23,8 +24,11 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
   const [busy,setBusy] = useState(false);
 
   useEffect(() => {
-    const pending = localStorage.getItem(storageKey);
-    if (!pending || !/^[a-f0-9]{64}$/.test(pending)) return;
+    const saved = localStorage.getItem(storageKey);
+    if (!saved) return;
+    const record = parsePending(saved);
+    const pending = record?.hash || (/^[a-f0-9]{64}$/.test(saved) ? saved : "");
+    if (!pending) return;
     setHash(pending);
     setMessage("Checking the previous transaction.");
     void (async () => {
@@ -38,6 +42,10 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
           localStorage.removeItem(storageKey);
           setHash("");
           setMessage("The previous transaction failed. You can try again.");
+        } else if (record && safelyExpired(record,result)) {
+          localStorage.removeItem(storageKey);
+          setHash("");
+          setMessage("The previous transaction expired without being recorded. You can prepare a new one.");
         } else setMessage("The previous transaction is not yet confirmed. Check its status before retrying.");
       } catch { setMessage("Could not check the previous transaction. Reconnect and refresh."); }
     })();
@@ -65,9 +73,9 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
     try {
       setMessage("Review the transaction in your wallet.");
       await verifyV2Deployment();
-      const result = await submitPrepared(review.tx, review.account, walletSignTransaction, pending => {
-        localStorage.setItem(storageKey,pending);
-        setHash(pending);
+      const result = await submitPrepared(review.tx, review.account, walletSignTransaction, (hash, pending) => {
+        localStorage.setItem(storageKey,pending ? JSON.stringify(pending) : hash);
+        setHash(hash);
         setMessage("Waiting for ledger confirmation.");
       });
       if (result.status === "CONFIRMED") {

@@ -2,6 +2,7 @@ import { Keypair, Networks, StrKey, Transaction, TransactionBuilder } from "@ste
 import type { AssembledTransaction, Result } from "@stellar/stellar-sdk/contract";
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
 import { Client } from "./bindings/client.js";
+import type { PendingTransaction } from "./pending.js";
 
 export const TESTNET_PASSPHRASE = Networks.TESTNET;
 export const TESTNET_RPC = "https://soroban-testnet.stellar.org";
@@ -38,7 +39,7 @@ export async function submitPrepared<T>(
   transaction: AssembledTransaction<Result<T>>,
   account: string,
   sign: Sign,
-  onSubmitted?: (hash: string) => void,
+  onSubmitted?: (hash: string, pending?: PendingTransaction) => void,
 ) {
   if (transaction.options.networkPassphrase !== TESTNET_PASSPHRASE || transaction.options.rpcUrl !== TESTNET_RPC) {
     throw new Error("Prepare the transaction against Stellar Testnet.");
@@ -64,8 +65,13 @@ export async function submitPrepared<T>(
     throw new Error("The wallet returned an invalid signed transaction.");
   }
 
+  const latest = await server.getLatestLedger();
+  const expiresAt = Number(unsigned.timeBounds?.maxTime || 0);
+  const pending = Number.isSafeInteger(expiresAt) && expiresAt > 0
+    ? {hash, firstLedger:latest.sequence, expiresAt}
+    : undefined;
   // Record the hash before broadcast because the request can reach RPC even if its response is lost.
-  onSubmitted?.(hash);
+  onSubmitted?.(hash, pending);
   let response: Api.SendTransactionResponse;
   try {
     response = await server.sendTransaction(signed);

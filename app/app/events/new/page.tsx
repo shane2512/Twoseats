@@ -5,6 +5,7 @@ import { StrKey, Transaction, TransactionBuilder, scValToNative } from "@stellar
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
 import { signIn, json } from "../../../lib/stellar/session";
 import { Client } from "../../../lib/stellar/v2/client";
+import { parsePending, safelyExpired } from "../../../lib/stellar/pending";
 import { verifyV2Deployment } from "../../../lib/stellar/v2-client";
 import { eventMetadata, metadataHash } from "../../../lib/metadata";
 import { TESTNET_PASSPHRASE, TESTNET_RPC, submitPrepared } from "../../../lib/stellar/client";
@@ -40,8 +41,11 @@ export default function NewEvent() {
   const [busy,setBusy] = useState(false);
 
   useEffect(() => {
-    const pending = localStorage.getItem("twoseats-pending-event");
-    if (!pending || !/^[a-f0-9]{64}$/.test(pending)) return;
+    const saved = localStorage.getItem("twoseats-pending-event");
+    if (!saved) return;
+    const record = parsePending(saved);
+    const pending = record?.hash || (/^[a-f0-9]{64}$/.test(saved) ? saved : "");
+    if (!pending) return;
     setHash(pending);
     setStatus("Checking the previous transaction before another attempt.");
     void (async () => {
@@ -58,6 +62,10 @@ export default function NewEvent() {
           localStorage.removeItem("twoseats-pending-event");
           setHash("");
           setStatus("The previous transaction failed. You can prepare a new one.");
+        } else if (record && safelyExpired(record,result)) {
+          localStorage.removeItem("twoseats-pending-event");
+          setHash("");
+          setStatus("The previous transaction expired without being recorded. You can prepare a new event.");
         } else {
           setStatus("The previous transaction is not yet confirmed. Check the explorer before retrying.");
         }
@@ -106,9 +114,9 @@ export default function NewEvent() {
     try {
       setStatus("Review the transaction in your wallet.");
       await verifyV2Deployment();
-      const result = await submitPrepared(review.tx, review.organizer, walletSignTransaction, txHash => {
+      const result = await submitPrepared(review.tx, review.organizer, walletSignTransaction, (txHash, pending) => {
         setHash(txHash);
-        localStorage.setItem("twoseats-pending-event", txHash);
+        localStorage.setItem("twoseats-pending-event", pending ? JSON.stringify(pending) : txHash);
         setStatus("Transaction submitted. Waiting for ledger confirmation.");
       });
       if (result.status !== "CONFIRMED" || !result.returnValue) {

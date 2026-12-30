@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict");
+const {parsePending,safelyExpired}=require("../.test-build/stellar/pending.js");
+const hash="ab".repeat(32);
+const record={hash,firstLedger:100,expiresAt:500};
+assert.deepEqual(parsePending(JSON.stringify(record)),record);
+assert.equal(parsePending(hash),undefined);
+assert.equal(parsePending(JSON.stringify({...record,firstLedger:-1})),undefined);
+const missing={status:"NOT_FOUND",txHash:hash,oldestLedger:100,latestLedgerCloseTime:501};
+assert.equal(safelyExpired(record,missing),true);
+assert.equal(safelyExpired(record,{...missing,latestLedgerCloseTime:500}),false);
+assert.equal(safelyExpired(record,{...missing,oldestLedger:101}),false);
+assert.equal(safelyExpired(record,{...missing,txHash:"cd".repeat(32)}),false);
+assert.equal(safelyExpired(record,{...missing,status:"SUCCESS"}),false);
