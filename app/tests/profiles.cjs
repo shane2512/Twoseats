@@ -1,0 +1,31 @@
+const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
+const { DatabaseSync } = require("node:sqlite");
+const { WalletSessions } = require("../.auth-build/server/auth.js");
+const { Profiles } = require("../.auth-build/server/profiles.js");
+
+(async () => {
+  const db = new DatabaseSync(":memory:");
+  const sessions = new WalletSessions(db, "https://example.test");
+  const profiles = new Profiles(db, sessions, "CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVWOUPV");
+  const accountA = "GCGVQDGF2V2QV33RMJLZI6MWRDAOJ5JHS4WUHGJGI36CJBXSWAXM67NQ";
+  const accountB = "GC6U25BYKMAWNGPHJDVWMHVERTLSSIJ53CLS6KLOTU6ODWPN4LXDX2UO";
+  const event = "76b63489017fcb244c0f918c8d1b62c4539240c06cdd23e3b92ec8cee2721336";
+  const tokenA = "A".repeat(43), tokenB = "B".repeat(43);
+  const insert = db.prepare("INSERT INTO wallet_sessions VALUES (?,?,?)");
+  const hash = value => createHash("sha256").update(value).digest("hex");
+  insert.run(hash(tokenA), accountA, Math.floor(Date.now()/1000) + 3600);
+  insert.run(hash(tokenB), accountB, Math.floor(Date.now()/1000) + 3600);
+  await profiles.put(tokenA, event, {alias:"A",interests:["design","music"],availability:"",optedIn:true});
+  await profiles.put(tokenB, event, {alias:"B",interests:["design","coffee"],availability:"",optedIn:true});
+  const matches = await profiles.matches(tokenA, event);
+  assert.equal(matches.length,1);
+  assert.deepEqual(matches[0].interests,["design"]);
+  await profiles.put(tokenB, event, {alias:"B",interests:["design"],availability:"",optedIn:false});
+  assert.equal((await profiles.matches(tokenA, event)).length,0);
+  await assert.rejects(() => profiles.matches(tokenB,event), /Opt in/);
+  assert.throws(() => profiles.remove("invalid",event), /Sign in/);
+  profiles.remove(tokenA,event);
+  await assert.rejects(() => profiles.matches(tokenA,event), /Opt in/);
+  console.log("Profile privacy and current Testnet membership checks passed.");
+})().catch(error => { console.error(error); process.exitCode = 1; });
