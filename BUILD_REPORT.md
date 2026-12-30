@@ -156,3 +156,8 @@ A Testnet-only WalletConnect path was added using @walletconnect/universal-provi
 - The event opens 2026-12-31 17:02 UTC and expires 2027-01-08 17:02 UTC. It remains unfunded; funding would create an escrow obligation and requires an explicit wallet signature. This one app action does not establish all role flows, cancellation behavior or independent-device/accessibility tests. Phase 3 and Phase 4 remain PARTIAL.
 
 - During the live walkthrough, Shane identified that funding was hidden behind the organizer dashboard. Commit 24ea0ed adds direct funding buttons on the event page and event-creation confirmation. `npm.cmd --prefix app run build` passed; an HTTP read of the current event returned 200 with the funding button. Browser interaction still needs confirmation.
+
+### Six-wallet application walkthrough in progress
+
+- Shane created event `67383e8376ebe84cb10ca1af4a59f4436d4bf94a208f72aaa981f18e51bd9924` with a 1 test XLM voucher price and expiry 2026-12-31 17:10 UTC. He funded it through the app. RPC confirmed [funding transaction f05943c4136368678b648a070c91fe2995efd6000d815e073622370c94ec0f21](https://stellar.expert/explorer/testnet/tx/f05943c4136368678b648a070c91fe2995efd6000d815e073622370c94ec0f21), ledger 6525483, `fund_event` on the v2 contract for exactly 10,000,000 stroops. Live state showed funded = available = 10,000,000 and reserved = 0. The fee was 8,943 stroops. Remaining escrow must either be paid on authorized redemption or reclaimed by the organizer after expiry.
+- Next: the two distinct community admins register, then the organizer approves their communities; attendees request membership and the admins approve. Pair consent, vendor redemption, device and accessibility checks remain unverified in this application walkthrough.
