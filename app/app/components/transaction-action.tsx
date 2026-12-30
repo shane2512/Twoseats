@@ -1,20 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import type { AssembledTransaction, Result } from "@stellar/stellar-sdk/contract";
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
 import { getNetworkDetails, requestAccess } from "@stellar/varial-sdk";
 import { TESTNET_PASSPHRASE, TESTNET_RPC, submitPrepared } from "../../lib/stellar/client";
 import { signWithVarial } from "../../lib/stellar/varial";
 
-type Review = { account:string; tx:AssembledTransaction<Result<null>>; fee:string; summary:string };
+type Review = { account:string; tx:AssembledTransaction<Result<unknown>>; fee:string; summary:string };
 export default function TransactionAction({label, storageKey, summary, prepare, onConfirmed}: {
   label:string;
   storageKey:string;
   summary:string;
-  prepare:(account:string)=>Promise<AssembledTransaction<Result<null>>>;
-  onConfirmed:()=>Promise<void>;
+  prepare:(account:string)=>Promise<AssembledTransaction<Result<unknown>>>;
+  onConfirmed:(hash:string, value?:xdr.ScVal)=>Promise<void>;
 }) {
   const [review,setReview] = useState<Review>();
   const [message,setMessage] = useState("");
@@ -30,7 +30,7 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
       try {
         const result = await new Server(TESTNET_RPC, {timeout:10000}).getTransaction(pending);
         if (result.status === Api.GetTransactionStatus.SUCCESS) {
-          await onConfirmed();
+          await onConfirmed(pending, result.returnValue);
           localStorage.removeItem(storageKey);
           setMessage("Confirmed on ledger " + result.ledger + ".");
         } else if (result.status === Api.GetTransactionStatus.FAILED) {
@@ -71,7 +71,7 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
         setMessage("Waiting for ledger confirmation.");
       });
       if (result.status === "CONFIRMED") {
-        await onConfirmed();
+        await onConfirmed(result.hash, result.returnValue);
         localStorage.removeItem(storageKey);
         setMessage("Confirmed on ledger " + result.ledger + ".");
       } else setMessage("Transaction status: " + result.status + ". Check ledger status before retrying.");

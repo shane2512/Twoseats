@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { StrKey, Transaction, TransactionBuilder, scValToNative } from "@stellar/stellar-sdk";
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
-import { getAddress, getNetworkDetails, requestAccess, signMessage } from "@stellar/varial-sdk";
+import { signIn, json } from "../../../lib/stellar/session";
 import { Client } from "../../../lib/stellar/v2/client";
 import { eventMetadata, metadataHash } from "../../../lib/metadata";
 import { TESTNET_PASSPHRASE, TESTNET_RPC, submitPrepared } from "../../../lib/stellar/client";
@@ -18,32 +18,6 @@ function amount(value: string) {
   const stroops = BigInt(whole) * 10_000_000n + BigInt(fractional.padEnd(7, "0"));
   if (stroops <= 0n || stroops > maxStroops) throw new Error("Enter a valid positive voucher price.");
   return stroops;
-}
-
-async function json(response: Response) {
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.error || "The request failed.");
-  return body;
-}
-
-async function signIn() {
-  const network = await getNetworkDetails();
-  if (network.error || network.networkPassphrase !== TESTNET_PASSPHRASE) throw new Error("Select Stellar Testnet in Varial.");
-  const access = await requestAccess();
-  if (access.error || !StrKey.isValidEd25519PublicKey(access.address)) throw new Error(access.error?.message || "Connect a Stellar account.");
-  const challenge = await json(await fetch("/api/session/challenge", {
-    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({address:access.address})
-  }));
-  const signed = await signMessage(challenge.message, {address:access.address, networkPassphrase:TESTNET_PASSPHRASE});
-  if (signed.error || !signed.signedMessage || signed.signerAddress !== access.address) throw new Error(signed.error?.message || "Wallet sign-in was not approved.");
-  const signature = typeof signed.signedMessage === "string" ? signed.signedMessage : btoa(Array.from(signed.signedMessage, byte => String.fromCharCode(byte)).join(""));
-  const selected = await getAddress();
-  const currentNetwork = await getNetworkDetails();
-  if (selected.error || selected.address !== access.address || currentNetwork.error || currentNetwork.networkPassphrase !== TESTNET_PASSPHRASE) throw new Error("The wallet account or network changed. Try again.");
-  await json(await fetch("/api/session/verify", {
-    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({address:access.address, nonce:challenge.nonce, signature})
-  }));
-  return access.address;
 }
 
 type Review = {
