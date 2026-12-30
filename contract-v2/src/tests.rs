@@ -249,3 +249,122 @@ fn failed_transfer_and_event_isolation_preserve_liabilities() {
     c.reclaim(&second);
     assert_eq!(token::Client::new(&f.env, &f.asset).balance(&f.contract), 0);
 }
+
+#[test]
+fn signatures_must_authorize_named_roles_and_exact_deposit() {
+    use soroban_sdk::{
+        IntoVal,
+        testutils::{MockAuth, MockAuthInvoke},
+    };
+    let f = Fixture::new();
+    let c = f.client();
+    f.onboard();
+    f.env.set_auths(&[]);
+    assert!(c.try_fund_event(&f.event, &20_000_000).is_err());
+    let amount = 20_000_000_i128;
+    let root = MockAuthInvoke {
+        contract: &f.contract,
+        fn_name: "fund_event",
+        args: (&f.event, amount).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    let auth = MockAuth {
+        address: &f.organizer,
+        invoke: &root,
+    };
+    assert!(
+        c.mock_auths(&[auth])
+            .try_fund_event(&f.event, &amount)
+            .is_err()
+    );
+    assert_eq!(c.read_event(&f.event).funded, 0);
+    let transfer = MockAuthInvoke {
+        contract: &f.asset,
+        fn_name: "transfer",
+        args: (&f.organizer, &f.contract, amount).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    let calls = [transfer];
+    let root = MockAuthInvoke {
+        sub_invokes: &calls,
+        ..root
+    };
+    c.mock_auths(&[MockAuth {
+        address: &f.organizer,
+        invoke: &root,
+    }])
+    .fund_event(&f.event, &amount);
+    f.env.mock_all_auths();
+    let id = c.propose_pair(&f.event, &f.alice, &f.bob, &1, &180);
+    f.env.set_auths(&[]);
+    assert!(c.try_accept_pair(&f.event, &id).is_err());
+    assert_eq!(c.read_event(&f.event).reserved, 0);
+    f.env.mock_all_auths();
+    c.accept_pair(&f.event, &id);
+    f.env.set_auths(&[]);
+    assert!(c.try_redeem(&f.event, &id).is_err());
+    assert_eq!(c.read_event(&f.event).reserved, 10_000_000);
+    f.env.ledger().set_timestamp(200);
+    assert!(c.try_reclaim(&f.event).is_err());
+    assert_eq!(c.read_event(&f.event).reserved, 10_000_000);
+}
+
+#[test]
+fn stale_and_competing_pairs_cannot_claim_twice() {
+    let f = Fixture::new();
+    let c = f.client();
+    f.onboard();
+    c.fund_event(&f.event, &30_000_000);
+    let first = c.propose_pair(&f.event, &f.alice, &f.bob, &1, &180);
+    assert_eq!(
+        c.try_propose_pair(&f.event, &f.alice, &f.bob, &2, &180),
+        Err(Ok(Error::Exists))
+    );
+    let second = c.propose_pair(&f.event, &f.bob, &f.alice, &3, &180);
+    c.accept_pair(&f.event, &first);
+    assert_eq!(c.try_accept_pair(&f.event, &second), Err(Ok(Error::Used)));
+    assert_eq!(c.read_event(&f.event).reserved, 10_000_000);
+}
+
+#[test]
+fn validates_bounds_and_network() {
+    let f = Fixture::new();
+    let c = f.client();
+    let terms = BytesN::from_array(&f.env, &[1; 32]);
+    assert_eq!(
+        c.try_create_event(&f.organizer, &f.vendor, &0, &100, &200, &terms, &2),
+        Err(Ok(Error::Invalid))
+    );
+    assert_eq!(
+        c.try_create_event(
+            &f.organizer,
+            &f.vendor,
+            &(i128::from(i64::MAX) + 1),
+            &100,
+            &200,
+            &terms,
+            &2
+        ),
+        Err(Ok(Error::Invalid))
+    );
+    assert_eq!(
+        c.try_create_event(&f.organizer, &f.organizer, &10, &100, &200, &terms, &2),
+        Err(Ok(Error::Invalid))
+    );
+    assert_eq!(
+        c.try_create_event(&f.organizer, &f.vendor, &10, &200, &200, &terms, &2),
+        Err(Ok(Error::Invalid))
+    );
+    assert_eq!(
+        c.try_create_event(&f.organizer, &f.vendor, &10, &100, &200, &terms, &0),
+        Err(Ok(Error::Invalid))
+    );
+}
+
+#[test]
+#[should_panic]
+fn cannot_deploy_on_wrong_network() {
+    let env = Env::default();
+    env.ledger().set_network_id([0; 32]);
+    env.register(TwoSeatsV2, ());
+}
