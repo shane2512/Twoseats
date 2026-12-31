@@ -64,6 +64,10 @@ async function signOut(headers) {
     try {
       const switched={...headers,"X-Wallet":role==="vendor"?accounts.provider:accounts.vendor};
       assert.equal((await request("activity",{headers:switched})).status,401);
+      const profile=prefix+"/profile";
+      assert.equal((await request(profile,{headers})).status,200);
+      assert.equal((await request(profile,{headers:switched})).status,400);
+      assert.equal((await request(profile,{headers:{Cookie:headers.Cookie}})).status,400);
       const activity=await request("activity",{headers});
       assert.equal(activity.status,200);
       const {address,lists,partial,ledger}=await activity.json();

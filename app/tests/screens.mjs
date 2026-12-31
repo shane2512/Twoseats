@@ -1,6 +1,7 @@
 import {chromium} from "playwright-core";
 import assert from "node:assert/strict";
 import {fileURLToPath} from "node:url";
+import {eventClosed} from "./event-window.mjs";
 
 // Public records from the six-wallet walkthrough in BUILD_REPORT.md. All reads go to the real app.
 const id="67383e8376ebe84cb10ca1af4a59f4436d4bf94a208f72aaa981f18e51bd9924";
@@ -94,7 +95,12 @@ try{
         await page.getByRole("dialog").waitFor();
         await page.keyboard.press("Escape");
       }
-      if(name==="review"||name==="join"){
+      if(name==="join" && await eventClosed(id)){
+        await page.getByText("Event closed",{exact:true}).waitFor();
+        assert.equal(await page.locator("#community-id").count(),0);
+        assert.equal(await button("Choose wallet").count(),0);
+        console.log("Closed event confirmed on Testnet. Open join is not verified here.");
+      } else if(name==="review"||name==="join"){
         await page.locator("#community-id").fill(community);
         await button(name==="review"?"Look up community":"Find community").click();
         await page.getByText(/Admin.*G[A-Z2-7]{55}/).first().waitFor();

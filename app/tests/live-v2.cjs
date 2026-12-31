@@ -43,19 +43,32 @@ async function balance(address) {
   assert(Api.isSimulationSuccess(simulation));
   return scValToNative(simulation.result.retval);
 }
-async function makeEvent(label, duration) {
+async function makeEvent(label, duration, description) {
   const now = BigInt((await rpc.getLatestLedger()).closeTime);
   const args = {organizer:keys.provider,vendor:keys.vendor,price:10_000_000n,opens_at:now-1n,expires_at:now+duration,terms:createHash("sha256").update(label).digest(),nonce:randomBytes(8).readBigUInt64BE() || 1n};
+  if(description){
+    const {eventMetadata,metadataHash}=require("../.test-build/metadata.js");
+    const metadata=eventMetadata({title:label,description,opensAt:String(args.opens_at),expiresAt:String(args.expires_at)});
+    args.terms=Buffer.from(await metadataHash(metadata));
+    log({metadata,role:"provider",hashHex:hex(args.terms)});
+  }
   const id = (await write(label,"provider","create_event",args)).value;
   log({event:label,id:hex(id),expiry:args.expires_at});
   return {id,expiry:args.expires_at};
 }
-async function setup(event, funded = true, pool = 30_000_000n) {
+async function setup(event, funded = true, pool = 30_000_000n, names) {
   if (funded) await write("fund pool","provider","fund_event",{event_id:event.id,amount:pool});
   const ids = [];
   for (const role of ["club-a","club-b"]) {
     const admin=keys[role];
-    const id=(await write("register "+role,role,"register_community",{event_id:event.id,admin,metadata:createHash("sha256").update(role).digest()})).value;
+    let digest=createHash("sha256").update(role).digest();
+    if(names){
+      const {communityMetadata,metadataHash}=require("../.test-build/metadata.js");
+      const metadata=communityMetadata({name:names[role],description:"TwoSeats Testnet onboarding verification"});
+      digest=Buffer.from(await metadataHash(metadata));
+      log({metadata,role,hashHex:hex(digest)});
+    }
+    const id=(await write("register "+role,role,"register_community",{event_id:event.id,admin,metadata:digest})).value;
     ids.push(id);
     await write("approve "+role,"provider","approve_community",{event_id:event.id,community_id:id});
   }
@@ -243,6 +256,19 @@ async function cleanup() {
   assert.equal(after-before+result.fee, amount);
   log({cleanup:idText, refund:amount, before, after, fee:result.fee, outcome:"PASS"});
 }
-assert([undefined,"--partial","--onboarding","--negative","--insufficient","--cleanup","--wrong-vendor"].includes(process.argv[4]),"Unrecognized proof mode.");
+async function membershipOnly(){
+  const {verifyV2Deployment}=require("../.test-build/stellar/v2-client.js");
+  assert.equal(contractId,process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID);
+  await verifyV2Deployment();
+  assert.equal(new Set(Object.values(keys)).size,6);
+  log({network:TESTNET_PASSPHRASE,contractId,keys});
+  const event=await makeEvent("TwoSeats Testnet membership check",3600n,"Unfunded release check for community approvals and voluntary matching. No sponsored experience is available.");
+  await setup(event,false,0n,{"club-a":"Testnet group A","club-b":"Testnet group B"});
+  const state=await read("read_event",{event_id:event.id});
+  assert.equal(state.funded,0n);
+  assert.equal(state.vendor,keys.vendor);
+  log({eventId:hex(event.id),funded:state.funded,outcome:"PASS"});
+}
+assert([undefined,"--partial","--onboarding","--negative","--insufficient","--cleanup","--wrong-vendor","--membership-only"].includes(process.argv[4]),"Unrecognized proof mode.");
 const run = process.argv[4] === "--partial" ? partial : process.argv[4] === "--negative" ? negative : process.argv[4] === "--insufficient" ? insufficient : process.argv[4] === "--cleanup" ? cleanup : process.argv[4] === "--wrong-vendor" ? wrongVendor : main;
-run().catch(error=>{console.error(error);process.exitCode=1});
+(process.argv[4]==="--membership-only"?membershipOnly:run)().catch(error=>{console.error(error);process.exitCode=1});

@@ -1,6 +1,6 @@
 ﻿const assert=require('node:assert/strict');
 const {Server}=require('@stellar/stellar-sdk/rpc');
 const {Networks,Keypair,TransactionBuilder,scValToNative}=require('@stellar/stellar-sdk');
-const {Client}=require('../.proof-build/v2/client.js');
+const {Client}=require('../.test-build/stellar/v2/client.js');
 (async()=>{const hash='c2ea6f7fc2013dc29215d31f35beb2a18e2758c83eac3c397da295996d07ea64', account='GB4QFT3VX7E4BMA5LDDLSECRE7BZDH4QWYWB5TPY7LEBHATVDV6QNXJR'; const rpc=new Server('https://soroban-testnet.stellar.org'); const r=await rpc.getTransaction(hash); assert.equal(r.status,'SUCCESS'); const tx=TransactionBuilder.fromXDR(r.envelopeXdr.toXDR('base64'),Networks.TESTNET); assert.equal(tx.source,account); assert(tx.signatures.some(s=>Keypair.fromPublicKey(account).verify(tx.hash(),s.signature))); const id=Buffer.from(scValToNative(r.returnValue)); assert.equal(id.length,32); const c=new Client({contractId:'CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVWOUPV',publicKey:account,networkPassphrase:Networks.TESTNET,rpcUrl:'https://soroban-testnet.stellar.org'}); const e=(await c.read_event({event_id:id})).result.unwrap(); assert.equal(e.organizer,account); assert.equal(e.price,10000000n); assert.equal(e.funded,0n); console.log(JSON.stringify({hash,ledger:r.ledger,id:id.toString('hex'),organizer:e.organizer,vendor:e.vendor,price:String(e.price),funded:String(e.funded),terms:Buffer.from(e.terms).toString('hex'),fee:String(r.resultXdr.feeCharged),signatureVerified:true}));})().catch(e=>{console.error(e);process.exitCode=1});
 

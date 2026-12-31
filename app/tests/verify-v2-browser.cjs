@@ -1,7 +1,7 @@
 ﻿const assert = require('node:assert/strict');
 const {Keypair, TransactionBuilder, Networks, scValToNative, xdr} = require('@stellar/stellar-sdk');
 const {Server} = require('@stellar/stellar-sdk/rpc');
-const {Client} = require('../.proof-build/v2/client.js');
+const {Client} = require('../.test-build/stellar/v2/client.js');
 (async () => {
  const hash='04cf2696e0dd3ae3456771a675c5437fc91d4736fbbb4ace046930cf897005b5';
  const account='GB4QFT3VX7E4BMA5LDDLSECRE7BZDH4QWYWB5TPY7LEBHATVDV6QNXJR';

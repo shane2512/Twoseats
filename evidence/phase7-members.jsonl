@@ -1,0 +1,25 @@
+{"network":"Test SDF Network ; September 2015","contractId":"CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVWOUPV","keys":{"provider":"GBPTMJFROFYWHK66F6T5N42L45NH3H7JTTXLVM3A3E3UULNZEEKUANS6","vendor":"GDQT7ZBUNTQ7HJH5BLTCJI7VXSNW5KQRCMQ7EJIVAW2GXPIQEE3W2SCU","club-a":"GAOGNS2MRGQFVCBUJM2FFLXHBAHM4WJL7IFTZJJS5ISY5CSMDZAM6JCQ","club-b":"GAVONK2S26JDENPZ4YTYOL5C3HC2YSXWIVLPH64DLGDXNYS2QRCJ4RGD","learner-a":"GCGVQDGF2V2QV33RMJLZI6MWRDAOJ5JHS4WUHGJGI36CJBXSWAXM67NQ","learner-b":"GC6U25BYKMAWNGPHJDVWMHVERTLSSIJ53CLS6KLOTU6ODWPN4LXDX2UO"}}
+{"metadata":{"version":1,"kind":"event","title":"TwoSeats Testnet membership check","description":"Unfunded release check for community approvals and voluntary matching. No sponsored experience is available.","opensAt":"1798737606","expiresAt":"1798741207"},"role":"provider","hashHex":"618342f0512b475eeb4a30cec94c656c1275c7c511ac4980df9a41d82a0aef81"}
+{"label":"TwoSeats Testnet membership check","pending":"56d1acd84a2425eda001e52d9dbe267aa547145d69c83ae7ca2ff8f066c7ce00","bounds":{"hash":"56d1acd84a2425eda001e52d9dbe267aa547145d69c83ae7ca2ff8f066c7ce00","firstLedger":6542789,"expiresAt":1798737904}}
+{"label":"TwoSeats Testnet membership check","hash":"56d1acd84a2425eda001e52d9dbe267aa547145d69c83ae7ca2ff8f066c7ce00","ledger":6542791,"fee":"3642062"}
+{"event":"TwoSeats Testnet membership check","id":"2e3faf64e6084217fb2caa8c9d7ff3e84f8b8562d4318e4ce69e55906f62c5d9","expiry":"1798741207"}
+{"metadata":{"version":1,"kind":"community","name":"Testnet group A","description":"TwoSeats Testnet onboarding verification"},"role":"club-a","hashHex":"ad6814109888f365563bc5668ee40209c13205bda536b76227a4b3f3adf587d6"}
+{"label":"register club-a","pending":"24d529179fe5001caff9cb89f3353d99886bfe9692f5eabb7bf45ea83c0df64a","bounds":{"hash":"24d529179fe5001caff9cb89f3353d99886bfe9692f5eabb7bf45ea83c0df64a","firstLedger":6542791,"expiresAt":1798737912}}
+{"label":"register club-a","hash":"24d529179fe5001caff9cb89f3353d99886bfe9692f5eabb7bf45ea83c0df64a","ledger":6542793,"fee":"3126118"}
+{"label":"approve club-a","pending":"f4b1eb09fc51fd60a79c271f3dd8cedd8c3e2a1becabc1b5316f90109ca3ab3d","bounds":{"hash":"f4b1eb09fc51fd60a79c271f3dd8cedd8c3e2a1becabc1b5316f90109ca3ab3d","firstLedger":6542793,"expiresAt":1798737922}}
+{"label":"approve club-a","hash":"f4b1eb09fc51fd60a79c271f3dd8cedd8c3e2a1becabc1b5316f90109ca3ab3d","ledger":6542794,"fee":"4572"}
+{"metadata":{"version":1,"kind":"community","name":"Testnet group B","description":"TwoSeats Testnet onboarding verification"},"role":"club-b","hashHex":"ab32c474a1067da0d1f3fa20a694d2c3ede593c8c979f5387567ea58ab3f279c"}
+{"label":"register club-b","pending":"8932312d2826cc357b416ce9a7a9d1601b577ef12bdb0cbad28b1620e5a5132d","bounds":{"hash":"8932312d2826cc357b416ce9a7a9d1601b577ef12bdb0cbad28b1620e5a5132d","firstLedger":6542794,"expiresAt":1798737927}}
+{"label":"register club-b","hash":"8932312d2826cc357b416ce9a7a9d1601b577ef12bdb0cbad28b1620e5a5132d","ledger":6542795,"fee":"3126118"}
+{"label":"approve club-b","pending":"08d4c28f6e2f69a1a57f96436dd82829aece124d39650928025b75e5498ee537","bounds":{"hash":"08d4c28f6e2f69a1a57f96436dd82829aece124d39650928025b75e5498ee537","firstLedger":6542795,"expiresAt":1798737932}}
+{"label":"approve club-b","hash":"08d4c28f6e2f69a1a57f96436dd82829aece124d39650928025b75e5498ee537","ledger":6542796,"fee":"4572"}
+{"label":"join learner-a","pending":"c0d5c930883e19ee0b99b49dd525c27e7c58c4374731201fcd3adee2c5138f4b","bounds":{"hash":"c0d5c930883e19ee0b99b49dd525c27e7c58c4374731201fcd3adee2c5138f4b","firstLedger":6542796,"expiresAt":1798737937}}
+{"label":"join learner-a","hash":"c0d5c930883e19ee0b99b49dd525c27e7c58c4374731201fcd3adee2c5138f4b","ledger":6542797,"fee":"1683131"}
+{"label":"approve learner-a","pending":"4f4dad9fc24b6919953aec2c0e61294315f0d917438eed2c34cf239921137bf0","bounds":{"hash":"4f4dad9fc24b6919953aec2c0e61294315f0d917438eed2c34cf239921137bf0","firstLedger":6542797,"expiresAt":1798737942}}
+{"label":"approve learner-a","hash":"4f4dad9fc24b6919953aec2c0e61294315f0d917438eed2c34cf239921137bf0","ledger":6542798,"fee":"5230"}
+{"label":"join learner-b","pending":"611ede0619b120147f24e501c9ae009385cd00339b6f02cf18ad446ef4c0bd71","bounds":{"hash":"611ede0619b120147f24e501c9ae009385cd00339b6f02cf18ad446ef4c0bd71","firstLedger":6542798,"expiresAt":1798737949}}
+{"label":"join learner-b","hash":"611ede0619b120147f24e501c9ae009385cd00339b6f02cf18ad446ef4c0bd71","ledger":6542799,"fee":"1683131"}
+{"label":"approve learner-b","pending":"3c15b5a55966c033db15257225fff66d33db8213ead2c2a341b4aafb15b2f096","bounds":{"hash":"3c15b5a55966c033db15257225fff66d33db8213ead2c2a341b4aafb15b2f096","firstLedger":6542799,"expiresAt":1798737953}}
+{"label":"approve learner-b","hash":"3c15b5a55966c033db15257225fff66d33db8213ead2c2a341b4aafb15b2f096","ledger":6542800,"fee":"5230"}
+{"communities":["b1f14a2ff2f0dcd6e012b0d1a0d9f39f35763e84b28f7df5c0f5ea52c9a63c5e","503f68da88445d5ecf197f2ddfb8f330f386cb5a70f5ced276d59e6f4a7cf5f2"]}
+{"eventId":"2e3faf64e6084217fb2caa8c9d7ff3e84f8b8562d4318e4ce69e55906f62c5d9","funded":"0","outcome":"PASS"}

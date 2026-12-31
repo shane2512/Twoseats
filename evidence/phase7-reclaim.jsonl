@@ -1,0 +1,3 @@
+{"label":"cleanup reclaim","pending":"08559dd6427b1ecca7a21dbb1a10e4094e72ac7dc3f11434fa9a8eff3ace1bf7","bounds":{"hash":"08559dd6427b1ecca7a21dbb1a10e4094e72ac7dc3f11434fa9a8eff3ace1bf7","firstLedger":6542781,"expiresAt":1798737863}}
+{"label":"cleanup reclaim","hash":"08559dd6427b1ecca7a21dbb1a10e4094e72ac7dc3f11434fa9a8eff3ace1bf7","ledger":6542782,"fee":"8623"}
+{"cleanup":"a1a28b673ce944bd31fcf1c98952cf663b1192e2e0b8c75845b224074b0dcf5b","refund":"30000000","before":"98909476184","after":"98939467561","fee":"8623","outcome":"PASS"}

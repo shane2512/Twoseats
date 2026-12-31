@@ -1,9 +1,13 @@
 import {chromium} from "playwright-core";
 import assert from "node:assert/strict";
 import {fileURLToPath} from "node:url";
+import {eventClosed} from "./event-window.mjs";
 const baseURL=process.env.TWOSEATS_TEST_ORIGIN || "http://127.0.0.1:3000";
-const base="/events/67383e8376ebe84cb10ca1af4a59f4436d4bf94a208f72aaa981f18e51bd9924";
-const cid="8a8394cb2a40d5b78ea00d991d4736d7d72126ca8a7237e30c3d05dded543fb8";
+const event=process.env.TWOSEATS_TEST_EVENT || "67383e8376ebe84cb10ca1af4a59f4436d4bf94a208f72aaa981f18e51bd9924";
+const base="/events/"+event;
+const cid=process.env.TWOSEATS_TEST_COMMUNITY || "8a8394cb2a40d5b78ea00d991d4736d7d72126ca8a7237e30c3d05dded543fb8";
+assert.match(cid,/^[a-f0-9]{64}$/);
+const closed=await eventClosed(event);
 const invite=base+"/join?community="+cid;
 const expired="/events/88e9e71407e8579f55a833195336d956100d8c860d3892a09f2db39a9c779b74/join?community=1a9b7b72bab0e172e03b648012b5f418656eb8d77ae735dc2369cb734c67a807";
 const browser=await chromium.launch({channel:process.env.TWOSEATS_BROWSER || "chrome"});
@@ -37,32 +41,43 @@ try{
       console.log(JSON.stringify({width,name,clicks:actions.length,routes,ms:Date.now()-start}));
       if(!until)await page.keyboard.press("Escape");
     }
-    await measure("registration",base,["Register a community","Choose wallet"]);
-    await measure("join",base,["Join Alpha","Choose wallet"]);
-    await measure("direct",invite,["Choose wallet"]);
-    assert.equal(page.url(),baseURL+invite);
-    await page.reload();
-    await label("Request membership").waitFor();
-    await label("Choose wallet").focus();
-    await page.keyboard.press("Enter");
-    await page.getByRole("dialog").getByText("Mobile wallet").click();
-    if(page.url().startsWith("https://")){
-      await page.getByAltText("WalletConnect pairing code").waitFor({timeout:30000});
-      await page.getByRole("button",{name:"Cancel connection"}).click();
-      await page.waitForFunction(()=>!document.querySelector('[alt="WalletConnect pairing code"]'));
-    } else await page.getByRole("dialog").getByText(/HTTPS/).waitFor();
-    await page.keyboard.press("Escape");
-    assert.equal(page.url(),baseURL+invite);
-    assert.ok(await label("Choose wallet").evaluate(el=>document.activeElement===el));
-    await measure("organizer",base+"/manage",["Inspect registration"],/Admin.*G[A-Z2-7]{55}/);
-    await measure("members",base+"/communities/"+cid+"/manage",["Choose admin wallet"]);
-    await label("Copy invite link").click();
-    await label("Link copied.").waitFor();
-    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),baseURL+invite);
-    assert.ok(await page.locator(".invite-code").evaluate(img=>img.naturalWidth>0));
-    await label("Open invitation").click();
-    await label("Request membership").waitFor();
-    assert.equal(page.url(),baseURL+invite);
+    if(closed){
+      await page.goto(invite);
+      await label("Event closed").waitFor();
+      assert.equal(await label("Choose wallet").count(),0);
+      await page.goto(base+"/communities/"+cid+"/manage");
+      await label("Event closed").waitFor();
+      assert.equal(await label("Copy invite link").count(),0);
+      assert.equal(await page.locator(".invite-code").count(),0);
+      console.log("Closed invitation and admin controls verified. Active onboarding NOT VERIFIED.");
+    }else{
+      await measure("registration",base,["Register a community","Choose wallet"]);
+      await measure("join",base,["Join "+(process.env.TWOSEATS_TEST_GROUP_NAME || "Alpha"),"Choose wallet"]);
+      await measure("direct",invite,["Choose wallet"]);
+      assert.equal(page.url(),baseURL+invite);
+      await page.reload();
+      await label("Request membership").waitFor();
+      await label("Choose wallet").focus();
+      await page.keyboard.press("Enter");
+      await page.getByRole("dialog").getByText("Mobile wallet").click();
+      if(page.url().startsWith("https://")){
+        await page.getByAltText("WalletConnect pairing code").waitFor({timeout:30000});
+        await page.getByRole("button",{name:"Cancel connection"}).click();
+        await page.waitForFunction(()=>!document.querySelector('[alt="WalletConnect pairing code"]'));
+      } else await page.getByRole("dialog").getByText(/HTTPS/).waitFor();
+      await page.keyboard.press("Escape");
+      assert.equal(page.url(),baseURL+invite);
+      assert.ok(await label("Choose wallet").evaluate(el=>document.activeElement===el));
+      await measure("organizer",base+"/manage",["Inspect registration"],/Admin.*G[A-Z2-7]{55}/);
+      await measure("members",base+"/communities/"+cid+"/manage",["Choose admin wallet"]);
+      await label("Copy invite link").click();
+      await label("Link copied.").waitFor();
+      assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),baseURL+invite);
+      assert.ok(await page.locator(".invite-code").evaluate(img=>img.naturalWidth>0));
+      await label("Open invitation").click();
+      await label("Request membership").waitFor();
+      assert.equal(page.url(),baseURL+invite);
+    }
     await measure("matching",base+"/matches",["Sign in to find people"]);
     for(const [name,path] of [["invalid",base+"/join?community=bad"],["duplicate",invite+"&community="+cid],["mismatch",base+"/join?community="+expired.split("=")[1]],["closed",expired]]){
       await page.goto(path);
