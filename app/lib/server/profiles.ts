@@ -1,4 +1,4 @@
-import { DatabaseSync } from "node:sqlite";
+import type { Database } from "./database.js";
 import { StrKey } from "@stellar/stellar-sdk";
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
 import { Client } from "../stellar/v2/client.js";
@@ -26,18 +26,13 @@ export class Profiles {
   private readonly chain: Client;
   private readonly rpc = new Server(TESTNET_RPC, { timeout: 10_000 });
 
-  constructor(private readonly db: DatabaseSync, private readonly sessions: WalletSessions, contractId: string) {
+  constructor(private readonly db: Database, private readonly sessions: WalletSessions, contractId: string) {
     if (!StrKey.isValidContract(contractId)) throw new Error("Invalid contract.");
     this.chain = new Client({ contractId, networkPassphrase: TESTNET_PASSPHRASE, rpcUrl: TESTNET_RPC });
-    db.exec(`CREATE TABLE IF NOT EXISTS profiles (
-      event_id TEXT NOT NULL, address TEXT NOT NULL, alias TEXT NOT NULL,
-      interests TEXT NOT NULL, availability TEXT NOT NULL, opted_in INTEGER NOT NULL CHECK(opted_in IN (0, 1)),
-      PRIMARY KEY(event_id, address)
-    ) STRICT`);
   }
 
-  private account(token: string) {
-    const address = this.sessions.resolve(token);
+  private async account(token: string) {
+    const address = await this.sessions.resolve(token);
     if (!address) throw new Error("Sign in again.");
     return address;
   }
@@ -51,20 +46,20 @@ export class Profiles {
     return tx.result.unwrap();
   }
 
-  get(token: string, eventId: string) {
-    const address = this.account(token);
+  async get(token: string, eventId: string) {
+    const address = await this.account(token);
     eventBytes(eventId);
-    const row = this.db.prepare("SELECT alias, interests, availability, opted_in FROM profiles WHERE event_id = ? AND address = ?").get(eventId, address) as {alias:string; interests:string; availability:string; opted_in:number} | undefined;
+    const row = await this.db.get("SELECT alias, interests, availability, opted_in FROM profiles WHERE event_id = ? AND address = ?", eventId, address) as {alias:string; interests:string; availability:string; opted_in:number} | undefined;
     return row && {alias:row.alias, interests:JSON.parse(row.interests) as string[], availability:row.availability, optedIn:row.opted_in === 1};
   }
   async put(token: string, eventId: string, input: Input) {
-    const address = this.account(token);
+    const address = await this.account(token);
     const id = eventBytes(eventId);
     if (typeof input.optedIn !== "boolean" || !Array.isArray(input.interests) || input.interests.length > 12) throw new Error("Invalid profile.");
     const alias = safeText(input.alias, 50, true);
     const availability = safeText(input.availability, 120, false);
     const interests = [...new Set(input.interests.map(value => safeText(value, 30, true)))].sort();
-    const existing = this.db.prepare("SELECT 1 FROM profiles WHERE event_id = ? AND address = ?").get(eventId, address);
+    const existing = await this.db.get("SELECT 1 FROM profiles WHERE event_id = ? AND address = ?", eventId, address);
     if (input.optedIn || !existing) {
       const member = await this.member(id, address);
       if (!member) throw new Error("A community membership request is required.");
@@ -73,22 +68,21 @@ export class Profiles {
       const now = BigInt((await this.rpc.getLatestLedger()).closeTime);
       if (event.closed || now >= event.expires_at) throw new Error("This event has closed.");
     }
-    this.db.prepare(`INSERT INTO profiles(event_id,address,alias,interests,availability,opted_in)
+    await this.db.run(`INSERT INTO profiles(event_id,address,alias,interests,availability,opted_in)
       VALUES(?,?,?,?,?,?) ON CONFLICT(event_id,address) DO UPDATE SET
-      alias=excluded.alias, interests=excluded.interests, availability=excluded.availability, opted_in=excluded.opted_in`)
-      .run(eventId, address, alias, JSON.stringify(interests), availability, input.optedIn ? 1 : 0);
+      alias=excluded.alias, interests=excluded.interests, availability=excluded.availability, opted_in=excluded.opted_in`, eventId, address, alias, JSON.stringify(interests), availability, input.optedIn ? 1 : 0);
   }
 
-  remove(token: string, eventId: string) {
-    const address = this.account(token);
+  async remove(token: string, eventId: string) {
+    const address = await this.account(token);
     eventBytes(eventId);
-    this.db.prepare("DELETE FROM profiles WHERE event_id = ? AND address = ?").run(eventId, address);
+    await this.db.run("DELETE FROM profiles WHERE event_id = ? AND address = ?", eventId, address);
   }
 
   async matches(token: string, eventId: string): Promise<Profile[]> {
-    const address = this.account(token);
+    const address = await this.account(token);
     const id = eventBytes(eventId);
-    const own = this.db.prepare("SELECT interests FROM profiles WHERE event_id = ? AND address = ? AND opted_in = 1").get(eventId, address) as { interests: string } | undefined;
+    const own = await this.db.get("SELECT interests FROM profiles WHERE event_id = ? AND address = ? AND opted_in = 1", eventId, address) as { interests: string } | undefined;
     if (!own) throw new Error("Opt in to discover people.");
     const [member, event, latest] = await Promise.all([
       this.member(id, address), this.chain.read_event({event_id: id}), this.rpc.getLatestLedger()
@@ -96,20 +90,20 @@ export class Profiles {
     if (!member?.approved || member.used) throw new Error("An approved unused membership is required.");
     const state = event.result.unwrap();
     if (state.closed || BigInt(latest.closeTime) >= state.expires_at) throw new Error("This event has closed.");
-    const rows = this.db.prepare("SELECT address FROM profiles WHERE event_id = ? AND opted_in = 1 AND address <> ? ORDER BY address").all(eventId, address) as {address: string}[];
+    const rows = await this.db.all("SELECT address FROM profiles WHERE event_id = ? AND opted_in = 1 AND address <> ? ORDER BY address", eventId, address) as {address: string}[];
     const myInterests = new Set(JSON.parse(own.interests) as string[]);
     const matches: (Profile & { score: number })[] = [];
     for (const row of rows) {
       const candidate = await this.member(id, row.address);
       if (!candidate?.approved || candidate.used || Buffer.from(candidate.community).equals(Buffer.from(member.community))) continue;
 
-      const current = this.db.prepare("SELECT alias, interests, availability FROM profiles WHERE event_id = ? AND address = ? AND opted_in = 1").get(eventId,row.address) as {alias:string;interests:string;availability:string} | undefined;
+      const current = await this.db.get("SELECT alias, interests, availability FROM profiles WHERE event_id = ? AND address = ? AND opted_in = 1", eventId,row.address) as {alias:string;interests:string;availability:string} | undefined;
       if (!current) continue;
       const latestInterests = JSON.parse(current.interests) as string[];
       const latestShared = latestInterests.filter(interest => myInterests.has(interest));
       matches.push({ address: row.address, alias: current.alias, availability: current.availability, interests: latestShared, score: latestShared.length });
     }
-    if (!this.db.prepare("SELECT 1 FROM profiles WHERE event_id = ? AND address = ? AND opted_in = 1").get(eventId,address)) throw new Error("Opt in to discover people.");
+    if (!await this.db.get("SELECT 1 FROM profiles WHERE event_id = ? AND address = ? AND opted_in = 1", eventId,address)) throw new Error("Opt in to discover people.");
     matches.sort((a, b) => b.score - a.score || a.address.localeCompare(b.address));
     return matches.map(({score: _score, ...profile}) => profile);
   }

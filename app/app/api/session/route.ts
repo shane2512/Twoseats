@@ -4,17 +4,17 @@ import { assertOrigin, services } from "../../../lib/server/services";
 export const runtime = "nodejs";
 export async function GET(request:Request){
   const token=(await cookies()).get("twoseats_session")?.value||"";
-  const address=services().sessions.resolve(token);
+  const address=await (await services()).sessions.resolve(token);
   return Response.json({active:!!address && address===request.headers.get("X-Wallet")},{headers:{"Cache-Control":"private, no-store"}});
 }
 
 export async function DELETE(request: Request) {
   try {
-    const { sessions, origin } = services();
+    const { sessions, origin } = await services();
     assertOrigin(request, origin);
     const jar = await cookies();
     const token = jar.get("twoseats_session")?.value;
-    if (token) sessions.revoke(token);
+    if (token) await sessions.revoke(token);
     jar.delete("twoseats_session");
     return Response.json({ok:true}, {headers:{"Cache-Control":"no-store"}});
   } catch {

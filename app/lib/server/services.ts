@@ -1,33 +1,41 @@
 import { isAbsolute } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { openDatabase, type Database } from "./database.js";
 import { createHash } from "node:crypto";
 import { WalletSessions } from "./auth.js";
 import { Profiles } from "./profiles.js";
 import { MetadataStore } from "./metadata-store.js";
 
-type Services = { db: DatabaseSync; sessions: WalletSessions; profiles: Profiles; metadata: MetadataStore; origin: string };
-const state = globalThis as typeof globalThis & { twoSeatsServices?: Services };
+type Services = { db: Database; sessions: WalletSessions; profiles: Profiles; metadata: MetadataStore; origin: string };
+const state = globalThis as typeof globalThis & { twoSeatsServices?: Promise<Services> };
 
-export function services(): Services {
-  if (state.twoSeatsServices) return state.twoSeatsServices;
+export function services() {
+  return state.twoSeatsServices ??= initialize().catch(error => {
+    delete state.twoSeatsServices;
+    throw error;
+  });
+}
+
+async function initialize(): Promise<Services> {
+  const url = process.env.TWOSEATS_DATABASE_URL;
   const path = process.env.TWOSEATS_DB_PATH;
   const origin = process.env.TWOSEATS_ORIGIN;
   const contract = process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID;
-  if (!path || !isAbsolute(path) || !origin || !contract) throw new Error("Server storage is not configured.");
-  const db = new DatabaseSync(path);
-  db.exec(`PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;
-    CREATE TABLE IF NOT EXISTS request_limits (key TEXT NOT NULL, time INTEGER NOT NULL) STRICT;
-    CREATE INDEX IF NOT EXISTS request_limits_time ON request_limits(time);
-    CREATE TABLE IF NOT EXISTS deployment_config (id INTEGER PRIMARY KEY CHECK(id=1), contract TEXT NOT NULL, origin TEXT NOT NULL) STRICT;`);
-  const sessions = new WalletSessions(db, origin);
-  db.prepare("INSERT OR IGNORE INTO deployment_config VALUES (1, ?, ?)").run(contract, origin);
-  const binding = db.prepare("SELECT contract, origin FROM deployment_config WHERE id = 1").get() as {contract:string;origin:string};
-  if (binding.contract !== contract || binding.origin !== origin) {
-    db.close();
-    throw new Error("Database deployment binding does not match the configured contract and origin.");
+  if (!origin || !contract || (url && path) || (!url && (!path || !isAbsolute(path)))) {
+    throw new Error("Server storage is not configured.");
   }
-  state.twoSeatsServices = { db, sessions, profiles: new Profiles(db, sessions, contract), metadata: new MetadataStore(db), origin };
-  return state.twoSeatsServices;
+  const db = await openDatabase(url ? {url} : {path:path!});
+  try {
+    const sessions = new WalletSessions(db, origin);
+    await db.run("INSERT INTO deployment_config VALUES (1, ?, ?) ON CONFLICT DO NOTHING", contract, origin);
+    const binding = await db.get("SELECT contract, origin FROM deployment_config WHERE id = 1") as {contract:string;origin:string};
+    if (binding.contract !== contract || binding.origin !== origin) {
+      throw new Error("Database deployment binding does not match the configured contract and origin.");
+    }
+    return { db, sessions, profiles: new Profiles(db, sessions, contract), metadata: new MetadataStore(db), origin };
+  } catch (error) {
+    await db.close();
+    throw error;
+  }
 }
 
 export function assertOrigin(request: Request, origin: string) {
@@ -55,18 +63,13 @@ export async function jsonBody(request: Request) {
   return data as Record<string, unknown>;
 }
 
-export function limit(db: DatabaseSync, key: string, max: number) {
+export async function limit(db: Database, key: string, max: number) {
   const now = Math.floor(Date.now() / 1000);
   const id = createHash("sha256").update(key).digest("hex");
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    db.prepare("DELETE FROM request_limits WHERE time <= ?").run(now - 60);
-    const row = db.prepare("SELECT COUNT(*) AS count FROM request_limits WHERE key = ?").get(id) as {count: number};
+  await db.transaction(async tx => {
+    await tx.run("DELETE FROM request_limits WHERE time <= ?", now - 60);
+    const row = await tx.get("SELECT CAST(COUNT(*) AS INTEGER) AS count FROM request_limits WHERE key = ?", id) as {count: number};
     if (row.count >= max) throw new Error("Too many requests. Try again later.");
-    db.prepare("INSERT INTO request_limits VALUES (?, ?)").run(id, now);
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
+    await tx.run("INSERT INTO request_limits VALUES (?, ?)", id, now);
+  });
 }

@@ -9,8 +9,8 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
     const {id}=await params;
     const contractId=process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID;
     if (!contractId) throw new Error("Not configured.");
-    const {db,metadata:store}=services();
-    limit(db,"public-communities",120);
+    const {db,metadata:store}=await services();
+    await limit(db,"public-communities",120);
     const records=(await recentEventRecords(contractId,id,"community")).slice(-30);
     const chain=new Client({contractId,networkPassphrase:TESTNET_PASSPHRASE,rpcUrl:TESTNET_RPC});
     const communities=await Promise.all(records.map(async record=>{

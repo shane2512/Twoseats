@@ -10,11 +10,11 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string;co
   try {
     const {id,communityId}=await params;
     if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(communityId)) throw new Error("Invalid ID.");
-    const {sessions,db}=services();
+    const {sessions,db}=await services();
     const token=(await cookies()).get("twoseats_session")?.value || "";
-    const account=sessions.resolve(token);
+    const account=await sessions.resolve(token);
     if(!account || request.headers.get("X-Wallet")!==account) throw new Error("Sign in.");
-    limit(db,token,20);
+    await limit(db,token,20);
     const contractId=process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID;
     if(!contractId) throw new Error("Not configured.");
     const chain=new Client({contractId,networkPassphrase:TESTNET_PASSPHRASE,rpcUrl:TESTNET_RPC});
@@ -22,7 +22,7 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string;co
     if(!community.approved || community.admin!==account) throw new Error("Connect the community admin wallet.");
     let limited=false;
     await syncActivity(db).catch(()=>{limited=true;});
-    const rows=db.prepare("SELECT account FROM activity WHERE event=? AND kind='membership' ORDER BY ledger DESC").all(id);
+    const rows=await db.all("SELECT account FROM activity WHERE event=? AND kind='membership' ORDER BY ledger DESC", id);
     const members=[];
     for(let i=0;i<rows.length;i+=5){
       const batch=await Promise.allSettled(rows.slice(i,i+5).map(async row=>{
@@ -35,7 +35,7 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string;co
         else if(result.value)members.push(result.value);
       }
     }
-    if(sessions.resolve(token)!==account)throw new Error("Session expired.");
+    if(await sessions.resolve(token)!==account)throw new Error("Session expired.");
     return Response.json({members,limited},{headers:{"Cache-Control":"no-store"}});
   } catch {
     return Response.json({error:"Recent requests are unavailable. Check the admin wallet and use an attendee address."},{status:403,headers:{"Cache-Control":"no-store"}});

@@ -264,3 +264,10 @@ Baseline `c9a8949` on main. Read the seven current workspace specs, [provided ad
 - **PASS** for `node app/tests/profile-http-live.cjs <local-cli-config> ca7b65c24b6161f1812ab4b73fb33d381158271c201595afb2739644ca847faa a738b12a7b14dcb6898edb56ece50a7ef79b2571fe9036b1201ee981c2576b5c` against an isolated database and origin http://127.0.0.1:3042 with fresh signed CLI challenges. This historical event expires. Future tests need fresh eligible memberships.
 
 **BLOCKED** on the revised human Varial walkthrough, declined-signature retry, wallet account switch and mobile HTTPS return. Shane confirmed he cannot sign now and lacks a separate phone and approved HTTPS test origin. Use the [manual checklist](docs/phase5-onboarding-report.md#checks-and-handoff) with fresh independent roles when available. Keep Phase 6 on hold until the Phase 5 checks pass.
+
+## Phase 6 ? public Testnet release in progress
+
+Shane authorized the GitHub push and Vercel + Render deployment with the Phase 5 wallet and phone checks outstanding. The first push preserved history through `19a13ac`. Scanned 482 reachable blobs for common key, token and credential patterns before pushing. Kept existing uncommitted files local. No public transaction or external-device pass is claimed.
+
+- Added an isolated Postgres option for free Render hosting. SQLite remains available locally. All session, metadata, activity, profile and rate-limit operations now await storage. Database binding and single-use challenges are retained.
+- PASS locally ? `npm.cmd --prefix app run lint`, `npm.cmd --prefix app run typecheck`, `npm.cmd --prefix app run test:unit` including concurrent challenge redemption. Next verify deployment, public routing and real Testnet reads.

@@ -26,7 +26,7 @@ export default async function Events() {
       const event=(await client.read_event({event_id:Buffer.from(id,"hex")})).result.unwrap();
       let title="Event "+id.slice(0,8)+"…";
       try {
-        const metadata=await services().metadata.get(Buffer.from(event.terms).toString("hex"));
+        const metadata=await (await services()).metadata.get(Buffer.from(event.terms).toString("hex"));
         if(metadata?.kind==="event" && metadata.opensAt===event.opens_at.toString() && metadata.expiresAt===event.expires_at.toString()) title=metadata.title;
       } catch { /* On-chain discovery remains available when metadata storage is offline. */ }
       const now=BigInt(latest.closeTime);

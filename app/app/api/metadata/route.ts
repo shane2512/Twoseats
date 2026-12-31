@@ -4,11 +4,11 @@ import { assertOrigin, jsonBody, limit, services } from "../../../lib/server/ser
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
-    const {db, sessions, metadata, origin} = services();
+    const {db, sessions, metadata, origin} = await services();
     assertOrigin(request, origin);
     const token = (await cookies()).get("twoseats_session")?.value || "";
-    if (!sessions.resolve(token)) throw new Error("Sign in again.");
-    limit(db, token, 30);
+    if (!await sessions.resolve(token)) throw new Error("Sign in again.");
+    await limit(db, token, 30);
     const result = await metadata.put(await jsonBody(request));
     return Response.json(result, {headers:{"Cache-Control":"no-store"}});
   } catch {

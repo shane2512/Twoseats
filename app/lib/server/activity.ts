@@ -9,14 +9,14 @@ export type Activity=Record<"events"|"incoming"|"sent"|"vouchers"|"joined"|"comm
 let syncing:Promise<void>|undefined;
 
 export async function walletActivity(address:string) {
-  const {db,metadata}=services();
+  const {db,metadata}=await services();
   const chain=client();
   let partial=false;
   syncing??=syncActivity(db).finally(()=>{syncing=undefined;});
   await syncing.catch(()=>{partial=true;});
   const latest=await new Server(TESTNET_RPC,{timeout:10000}).getLatestLedger();
   const now=BigInt(latest.closeTime);
-  const entries=db.prepare("SELECT event,kind,item FROM activity WHERE account=? ORDER BY ledger DESC").all(address) as {event:string;kind:string;item:string}[];
+  const entries=await db.all("SELECT event,kind,item FROM activity WHERE account=? ORDER BY ledger DESC", address) as {event:string;kind:string;item:string}[];
   const lists:Activity={events:[],incoming:[],sent:[],vouchers:[],joined:[],communities:[]};
   const getName=(hash:Uint8Array)=>metadata.get(hex(hash)).catch(()=>undefined);
   const groups=new Map<string,typeof entries>();
@@ -38,7 +38,7 @@ export async function walletActivity(address:string) {
       if(event.organizer===address)roles.add("Organizer");
       if(event.vendor===address){
         roles.add("Vendor");
-        for(const v of db.prepare("SELECT item FROM activity WHERE account='' AND event=? AND kind='voucher' ORDER BY ledger DESC").all(id))pairs.add(String(v.item));
+        for(const v of await db.all("SELECT item FROM activity WHERE account='' AND event=? AND kind='voucher' ORDER BY ledger DESC", id))pairs.add(String(v.item));
       }
       for(const {kind,item} of rows){
         if(kind==="pair")pairs.add(item);
