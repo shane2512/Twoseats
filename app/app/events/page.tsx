@@ -36,7 +36,7 @@ export default async function Events() {
   return <Screen title="Find your event" label="Event directory" lead="Choose an event or use the ID your organizer shared. You can look around without connecting a wallet.">
     <div className="split">
       <Directory listings={cards} unavailable={unavailable}/>
-      <aside className="stack">
+      <aside className="stack lookup">
         <EventLookup/>
         <section className="panel stack">
           <h2>Hosting an event?</h2><p>Bring two communities together with a sponsored experience.</p>

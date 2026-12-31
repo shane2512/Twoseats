@@ -9,7 +9,7 @@ export function Screen({title,label,lead,back,children,art=0}:{title:string;labe
   return <main className="screen">
     <div className="mast">
       <div className="ribbon" aria-hidden="true">
-        <svg viewBox="-240 -115 480 230" fill="none" stroke="currentColor" strokeWidth="2.4">
+        <svg viewBox="-250 -155 500 310" fill="none" stroke="currentColor" strokeWidth="2.4">
           {Array.from({length:52},(_,n)=><ellipse key={n}
             cx={Math.cos(n*.09+art)*66} cy={Math.sin(n*.1+art)*23}
             rx={118+30*Math.cos(n*.06)} ry={42+25*Math.sin(n*.07)}

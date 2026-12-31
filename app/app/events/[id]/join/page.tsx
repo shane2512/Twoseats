@@ -118,6 +118,7 @@ function Profile({id}:{id:string}){
     </>}
     </>}
     <p role="status">{status}</p>
+    {member && <a href="#alias">Go to profile</a>}
     </section>
     <section className="panel fields"><h2>Profile & networking</h2>
       <p>Only eligible, opted-in attendees can see your profile in suggestions. Keep contact details private.</p>
@@ -130,7 +131,7 @@ function Profile({id}:{id:string}){
       <div className="actions"><button disabled={busy} onClick={()=>void profile()}>Save profile</button>
         <button className="quiet" disabled={busy} onClick={()=>void profile(true)}>Delete profile</button></div>
       {savedOptIn && eligible && optedIn && <Action href={base+"/matches"}>Find a seat</Action>}
-      <a href={base}>Skip networking</a>
+      {!savedOptIn && <a href={base}>Skip networking</a>}
     </section>
     </div>
   </Screen>;

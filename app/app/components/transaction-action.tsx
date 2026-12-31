@@ -70,7 +70,11 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
   }
 
   async function submit() {
-    if (!review || review.summary!==summary || localStorage.getItem(storageKey)) return;
+    if (!review || review.summary!==summary) return;
+    if (localStorage.getItem(storageKey)){
+      setMessage("A transaction is pending. Refresh to check its status before signing.");
+      return;
+    }
     setBusy(true);
     try {
       setMessage("Review the transaction in your wallet.");

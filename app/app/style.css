@@ -77,6 +77,7 @@ button:hover:enabled,.button:hover,.tabs button[aria-pressed=true] { color:var(-
 }
 .panel,.ticket { min-width:0; animation:rise .55s both }
 .split > :nth-child(2),.tiles > :nth-child(2) { animation-delay:.08s }
+.screen .list .stack .list > li { padding-block:9px }
 .screen ul.tiles { padding:0; list-style:none }
 .chips { display:flex; gap:7px; flex-wrap:wrap }
 .chips span { padding:6px 12px; background:#ffffff14; border-radius:22px; font-size:.94rem }
@@ -134,6 +135,10 @@ details p { padding:8px 0 }
 .wallet img,.screen img { max-width:100%; height:auto; border-radius:14px }
 @media(max-width:900px){
   .split { grid-template-columns:minmax(0,1fr) }
+  .split > .event-actions { order:-1 }
+  .split > .lookup { display:contents }
+  .lookup > :first-child { order:-1 }
+  .lookup > :last-child { order:1 }
   header { gap:12px; padding:18px 0 8px }
   header nav { order:4; width:100%; margin:0; justify-content:space-between }
   .network { margin-left:auto }
@@ -143,7 +148,7 @@ details p { padding:8px 0 }
 @media(max-width:600px){
   .brand { font-size:1.3rem; gap:6px }
   .brand svg { width:29px }
-  .network { position:absolute; top:75px; right:var(--edge); font-size:.76rem; gap:6px }
+  .network { position:absolute; top:86px; right:var(--edge); font-size:.76rem; gap:6px }
   header nav { justify-content:start; gap:14px; font-size:.86rem; flex-wrap:wrap; padding-right:95px }
   .connect { font-size:.9rem; padding:10px 14px }
   .mast { padding:34px 0 28px }
@@ -162,8 +167,16 @@ details p { padding:8px 0 }
   footer span { order:3; flex-basis:100% }
 }
 @media(max-width:410px){
-  .network { top:62px; left:var(--edge); right:auto }
+  .network { top:65px; left:var(--edge); right:auto }
   header nav { padding:10px 0 0; justify-content:space-between }
+}
+@media(max-width:350px){
+  header { gap:6px }
+  header .brand { font-size:1.1rem; gap:4px }
+  header .connect { padding:8px 12px; gap:6px }
+  header .connect svg { width:16px }
+  .screen .address { font-size:.84rem }
+  .ts-home .home-nav button.connect { padding:0 8px; font-size:12px }
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important }

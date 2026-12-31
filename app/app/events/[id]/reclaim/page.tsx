@@ -19,7 +19,7 @@ export default function Reclaim({params}: {params:Promise<{id:string}>}) {
   },[id]);
   useEffect(()=>{void refresh().catch(()=>setError("Could not load this event."));},[refresh]);
   const base="/events/"+id;
-  
+
   return <Screen title="Reclaim sponsorship" label="Organizer" back={[base+"/manage","Dashboard"]} art={2}
     lead="Once the event ends, unused and reserved funds can return only to the organizer.">
     <div className="split">
@@ -46,7 +46,7 @@ export default function Reclaim({params}: {params:Promise<{id:string}>}) {
           <dt>Vendor</dt><dd className="address">{event.vendor}</dd>
           <dt>Available</dt><dd>{displayXlm(event.available)}</dd><dt>Reserved</dt><dd>{displayXlm(event.reserved)}</dd></dl>}
         <Action quiet href={base}>View event</Action>
-        
+
       </aside>
     </div>
   </Screen>;

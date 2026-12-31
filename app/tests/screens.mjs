@@ -1,0 +1,106 @@
+import {chromium} from "playwright-core";
+import assert from "node:assert/strict";
+import {fileURLToPath} from "node:url";
+
+// Public records from the six-wallet walkthrough in BUILD_REPORT.md. All reads go to the real app.
+const id="67383e8376ebe84cb10ca1af4a59f4436d4bf94a208f72aaa981f18e51bd9924";
+const voucher="cc4e0238ec2cae975907146688843b9c2fbed79b2b2d12a708bac5186b1904be";
+const community="8a8394cb2a40d5b78ea00d991d4736d7d72126ca8a7237e30c3d05dded543fb8";
+const base="/events/"+id;
+const routes={
+  events:"/events",create:"/events/new",overview:base,manage:base+"/manage",fund:base+"/fund",
+  registration:base+"/communities/new",review:base+"/communities/review",
+  members:base+"/communities/"+community+"/manage",join:base+"/join",matches:base+"/matches",
+  pair:base+"/pairs/"+voucher,voucher:base+"/vouchers/"+voucher,redeem:base+"/vouchers/"+voucher+"/redeem",
+  reclaim:base+"/reclaim",receipt:base+"/receipts/"+voucher,help:"/help"
+};
+const browser=await chromium.launch({channel:"chrome"});
+const failures=[];
+try{
+  const page=await browser.newPage({baseURL:"http://127.0.0.1:3000",reducedMotion:"reduce"});
+  page.setDefaultTimeout(16000);
+  page.on("pageerror",e=>failures.push(e.message));
+  page.on("console",m=>{if(m.type()==="error") failures.push(m.text());});
+  const button=name=>page.getByRole("button",{name,exact:true});
+  const capture=async(name,width)=>{
+    if(!process.argv.includes("--capture"))return;
+    await page.screenshot({fullPage:name!=="wallet",path:fileURLToPath(new URL("../../evidence/screens/after-"+name+"-"+width+".png",import.meta.url))});
+  };
+  for(const [name,route] of Object.entries(routes)){
+    try {
+      await page.setViewportSize({width:1280,height:800});
+      await page.goto(route);
+      await page.locator(".screen h1").waitFor();
+      await page.evaluate(()=>document.fonts.ready);
+      await page.waitForLoadState("networkidle");
+      if(["voucher","redeem","receipt"].includes(name)){
+        await page.getByText("Redeemed",{exact:true}).first().waitFor();
+        assert.equal(await button("Review redemption").count(),0);
+      }
+      if(name==="pair") await page.getByText("Accepted",{exact:true}).first().waitFor();
+      if(name==="overview") await page.getByText("Voucher price",{exact:true}).waitFor();
+      if(name==="manage") await page.getByText("Paid to vendor",{exact:true}).waitFor();
+      if(name==="fund") await page.getByText("Available",{exact:true}).waitFor();
+      if(name==="reclaim") await page.getByText("Recipient",{exact:true}).waitFor();
+      assert.equal(await button("Connect wallet").count(),1);
+      for(const width of [1280,360,320]){
+        await page.setViewportSize({width,height:800});
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"horizontal overflow at "+width);
+        if(width!==320) await capture(name,width);
+      }
+      if(name==="events"){
+        const known=page.locator("li").filter({has:page.locator('a[href="'+base+'"]')}).first();
+        const groups=known.getByRole("button",{name:"Approved communities"});
+        if(await groups.count()){
+          await groups.click();
+          await known.getByText("Alpha",{exact:true}).waitFor();
+          await known.getByText("Beta",{exact:true}).waitFor();
+          await groups.click();
+        }
+        if(await button("Show more events").count()){
+          const count=await page.getByText("View event",{exact:true}).count();
+          await button("Show more events").click();
+          assert.ok(await page.getByText("View event",{exact:true}).count()>count);
+        }
+        await button("Open").click();
+        assert.equal(await button("Open").getAttribute("aria-pressed"),"true");
+        await page.locator("#event-id").fill("incomplete");
+        await button("Open event").click();
+        await page.locator("#id-error").waitFor();
+        await page.locator("#event-id").fill(id);
+        await button("Open event").click();
+        await page.waitForURL("**"+base);
+      }
+      if(name==="create"){
+        await button("Connect wallet").click();
+        await page.getByRole("button",{name:/Browser wallet/}).waitFor();
+        await capture("wallet",320);
+        await page.getByRole("button",{name:/Mobile wallet/}).click();
+        await page.getByRole("dialog").getByText(/HTTPS/).waitFor();
+        await page.getByRole("button",{name:/Browser wallet/}).click();
+        await page.getByRole("dialog").getByText(/extension enabled/).waitFor();
+        await page.keyboard.press("Escape");
+        assert.ok(await button("Connect wallet").evaluate(el=>el===document.activeElement));
+      }
+      if(name==="matches"){
+        await button("Sign in to find people").click();
+        await page.getByRole("dialog").waitFor();
+        await page.keyboard.press("Escape");
+      }
+      if(name==="review"||name==="join"){
+        await page.locator("#community-id").fill(community);
+        await button(name==="review"?"Look up community":"Find community").click();
+        await page.getByText(/Admin.*G[A-Z2-7]{55}/).first().waitFor();
+      }
+      if(name==="receipt"){
+        await page.reload();
+        await page.getByText("Redeemed",{exact:true}).waitFor();
+        console.log("Recent transaction links",await page.locator('a[href*="stellar.expert"]').evaluateAll(links=>links.map(a=>a.href)));
+      }
+      console.log("PASS",name);
+    } catch(e){failures.push(name+" "+e.message);console.error(name,e.message);}
+  }
+  await page.goto("/events/invalid/join");
+  await page.getByText("Invalid event ID").waitFor();
+  assert.deepEqual(failures,[]);
+}finally{await browser.close();}

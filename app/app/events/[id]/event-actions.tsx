@@ -9,7 +9,7 @@ export default function EventActions({base,organizer,vendor,closed}:{base:string
   const [voucher,setVoucher]=useState("");
   const owner=address===organizer;
   const seller=address===vendor;
-  return <aside className="stack">
+  return <aside className="stack event-actions">
     <section className="panel stack">
       <span className="tag">{owner?"Organizer wallet":seller?"Vendor wallet":"Event actions"}</span>
       <h2>{owner?"Manage sponsorship":seller?"Check a voucher":closed?"This event has ended":"Take a seat"}</h2>

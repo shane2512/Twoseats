@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 type Community={id:string;name:string;approved:boolean};
-export default function Communities({eventId}: {eventId:string}) {
+export default function Communities({eventId,compact=false}: {eventId:string;compact?:boolean}) {
   const [communities,setCommunities]=useState<Community[]>();
   const [error,setError]=useState("");
   useEffect(()=>{
@@ -12,9 +12,9 @@ export default function Communities({eventId}: {eventId:string}) {
       .then(data=>setCommunities(data.communities.filter((item:Community)=>item.approved)))
       .catch(()=>setError("Recent communities are unavailable. You can still join using a community ID."));
   },[eventId]);
-  return <section className="panel stack"><h2>Approved communities</h2>
+  return <section className={compact?"stack":"panel stack"}>{!compact && <h2>Approved communities</h2>}
     {error?<p>{error}</p>:communities ? communities.length ? <ul className="list">{communities.map(item=><li key={item.id}>
-      <div className="row"><strong>{item.name}</strong><a href={"/events/"+eventId+"/communities/"+item.id+"/manage"}>Manage members</a></div><p className="address">{item.id}</p>
+      <div className="row"><strong>{item.name}</strong>{!compact && <a href={"/events/"+eventId+"/communities/"+item.id+"/manage"}>Manage members</a>}</div>{!compact && <p className="address">{item.id}</p>}
     </li>)}</ul> : <p>No recent approved communities found.</p> : <p>Loading communities...</p>}
     <p>Have a community ID? <a href={"/events/"+eventId+"/join"}>Open the join screen</a>.</p>
   </section>;

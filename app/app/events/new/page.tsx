@@ -148,7 +148,7 @@ export default function NewEvent() {
       <label htmlFor="description">Description</label><textarea id="description" placeholder="What will people share at the event?" value={description} onChange={e=>setDescription(e.target.value)} maxLength={500} required disabled={busy || !!hash || !!review} />
       <div className="dates"><label htmlFor="start">Starts in your local time<input id="start" type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required disabled={busy || !!hash || !!review} /></label>
       <label htmlFor="end">Ends in your local time<input id="end" type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required disabled={busy || !!hash || !!review} /></label></div>
-      <label htmlFor="vendor">Vendor Stellar wallet</label><input id="vendor" placeholder="Public address starting with G" value={vendor} onChange={e=>setVendor(e.target.value)} required disabled={busy || !!hash || !!review} />
+      <label htmlFor="vendor">Vendor Stellar wallet</label><input id="vendor" placeholder="Public address (G…)" value={vendor} onChange={e=>setVendor(e.target.value)} required disabled={busy || !!hash || !!review} />
       <label htmlFor="price">Price per voucher in test XLM</label><input id="price" placeholder="Amount for both attendees" inputMode="decimal" value={price} onChange={e=>setPrice(e.target.value)} required disabled={busy || !!hash || !!review} />
       <p>Sign in to save the details, then review the network fee before creating the event.</p>
       {!review && !hash && <button disabled={busy} type="submit">{busy?"Checking…":"Review event"}</button>}
