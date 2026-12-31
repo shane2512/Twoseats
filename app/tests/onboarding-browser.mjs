@@ -1,16 +1,17 @@
 import {chromium} from "playwright-core";
 import assert from "node:assert/strict";
 import {fileURLToPath} from "node:url";
-const baseURL="http://127.0.0.1:3000";
+const baseURL=process.env.TWOSEATS_TEST_ORIGIN || "http://127.0.0.1:3000";
 const base="/events/67383e8376ebe84cb10ca1af4a59f4436d4bf94a208f72aaa981f18e51bd9924";
 const cid="8a8394cb2a40d5b78ea00d991d4736d7d72126ca8a7237e30c3d05dded543fb8";
 const invite=base+"/join?community="+cid;
 const expired="/events/88e9e71407e8579f55a833195336d956100d8c860d3892a09f2db39a9c779b74/join?community=1a9b7b72bab0e172e03b648012b5f418656eb8d77ae735dc2369cb734c67a807";
-const browser=await chromium.launch({channel:"chrome"});
+const browser=await chromium.launch({channel:process.env.TWOSEATS_BROWSER || "chrome"});
 try{
   for(const width of [1280,360]){
     const page=await browser.newPage({viewport:{width,height:800},hasTouch:width<600,isMobile:width<600,baseURL,reducedMotion:"reduce",permissions:["clipboard-read","clipboard-write"]});
     page.setDefaultTimeout(16000);
+    if(process.env.TWOSEATS_TEST_ORIGIN) page.setDefaultNavigationTimeout(60000);
     const errors=[];
     page.on("pageerror",e=>errors.push(e.message));
     const capture=async name=>{
@@ -45,7 +46,11 @@ try{
     await label("Choose wallet").focus();
     await page.keyboard.press("Enter");
     await page.getByRole("dialog").getByText("Mobile wallet").click();
-    await page.getByRole("dialog").getByText(/HTTPS/).waitFor();
+    if(page.url().startsWith("https://")){
+      await page.getByAltText("WalletConnect pairing code").waitFor({timeout:30000});
+      await page.getByRole("button",{name:"Cancel connection"}).click();
+      await page.waitForFunction(()=>!document.querySelector('[alt="WalletConnect pairing code"]'));
+    } else await page.getByRole("dialog").getByText(/HTTPS/).waitFor();
     await page.keyboard.press("Escape");
     assert.equal(page.url(),baseURL+invite);
     assert.ok(await label("Choose wallet").evaluate(el=>document.activeElement===el));

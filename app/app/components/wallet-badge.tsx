@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
-import { cancelMobileConnection, connectDesktop, connectMobile, disconnectWallet, walletState } from "../../lib/stellar/wallet";
+import { connectDesktop, connectMobile, disconnectWallet, walletState } from "../../lib/stellar/wallet";
 
 const Wallet = createContext({address:"",network:"",open:()=>{}});
 export const useWallet = ()=>useContext(Wallet);
@@ -19,6 +19,8 @@ export function WalletButton(){
 
 export default function WalletProvider({children}:{children:ReactNode}) {
   const dialog=useRef<HTMLDialogElement>(null);
+  const pairing=useRef<AbortController | null>(null);
+  function cancelPairing(){pairing.current?.abort(new Error("Mobile wallet connection cancelled."));}
   function open(){dialog.current?.showModal();}
   const [address,setAddress]=useState("");
   const [network,setNetwork]=useState("");
@@ -49,10 +51,14 @@ export default function WalletProvider({children}:{children:ReactNode}) {
     setBusy(true);
     setMessage(mobile?"Opening WalletConnect…":"Check your Varial extension…");
     try {
-      if(mobile) await connectMobile(setUri); else await connectDesktop();
+      if(mobile) {
+        pairing.current=new AbortController();
+        await connectMobile(setUri,pairing.current.signal);
+        pairing.current=null;
+      } else await connectDesktop();
       await refresh(); setMessage(""); dialog.current?.close();
     } catch(error){setMessage(error instanceof Error?error.message:"Could not connect wallet.");}
-    finally {setBusy(false);setUri("");}
+    finally {pairing.current=null;setBusy(false);setUri("");}
   }
   async function disconnect() {
     setBusy(true);
@@ -68,7 +74,7 @@ export default function WalletProvider({children}:{children:ReactNode}) {
     {children}
     <dialog className="wallet" aria-labelledby="wallet-title" ref={dialog} data-lenis-prevent=""
       onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close();}}
-      onClose={()=>{if(uri)void cancelMobileConnection().catch(()=>setMessage("Could not cancel the connection."));}}>
+      onClose={cancelPairing}>
     <div>
     <button className="round" type="button" aria-label="Close wallet options" onClick={()=>dialog.current?.close()}>×</button>
     <span className="kicker">Stellar Testnet</span>
@@ -79,7 +85,7 @@ export default function WalletProvider({children}:{children:ReactNode}) {
     {uri && <section aria-label="Connect mobile wallet">
       <p>Scan this code in Varial, or copy the connection link into the wallet app. Approve only the Testnet connection.</p>
       {qr && <img src={qr} width="240" height="240" alt="WalletConnect pairing code" />}
-      <button onClick={()=>void cancelMobileConnection().catch(()=>setMessage("Could not cancel the connection."))}>Cancel connection</button>{" "}<button onClick={()=>void navigator.clipboard.writeText(uri).then(()=>setMessage("Connection link copied.")).catch(()=>setMessage("Could not copy the connection link."))}>Copy connection link</button>
+      <button onClick={cancelPairing}>Cancel connection</button>{" "}<button onClick={()=>void navigator.clipboard.writeText(uri).then(()=>setMessage("Connection link copied.")).catch(()=>setMessage("Could not copy the connection link."))}>Copy connection link</button>
     </section>}
     {message && <span role="status">{message}</span>}
     </div></dialog>

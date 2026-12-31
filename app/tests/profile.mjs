@@ -2,12 +2,13 @@ import {chromium} from "playwright-core";
 import assert from "node:assert/strict";
 import {fileURLToPath} from "node:url";
 
-const baseURL="http://127.0.0.1:3000";
+const baseURL=process.env.TWOSEATS_TEST_ORIGIN || "http://127.0.0.1:3000";
 const labels=["My Events","Incoming invitations","Sent invitations","My Vouchers","My Communities","Joined events"];
-const browser=await chromium.launch({channel:"chrome"});
+const browser=await chromium.launch({channel:process.env.TWOSEATS_BROWSER || "chrome"});
 try{
   const page=await browser.newPage({baseURL,reducedMotion:"reduce"});
   page.setDefaultTimeout(8000);
+  if(process.env.TWOSEATS_TEST_ORIGIN) page.setDefaultNavigationTimeout(60000);
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});

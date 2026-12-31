@@ -20,7 +20,10 @@ async function mobileProvider() {
         logger:"silent",
         metadata:{name:"TwoSeats",description:"Voluntary event introductions on Stellar Testnet",url:window.location.origin,icons:[]},
       });
-      provider.on("session_delete",()=>{sessionStorage.removeItem(modeKey); window.dispatchEvent(new Event("twoseats-wallet-changed"));});
+      provider.on("session_delete",()=>{
+        if(sessionStorage.getItem(modeKey)==="mobile") sessionStorage.removeItem(modeKey);
+        window.dispatchEvent(new Event("twoseats-wallet-changed"));
+      });
       provider.on("session_update",()=>window.dispatchEvent(new Event("twoseats-wallet-changed")));
       return provider;
     }).catch(error=>{providerPromise=undefined; throw error;});
@@ -39,8 +42,9 @@ function mobileAccount(provider:UniversalProvider): string {
   return accounts[0];
 }
 
-export async function connectMobile(onUri:(uri:string)=>void): Promise<string> {
+export async function connectMobile(onUri:(uri:string)=>void, signal:AbortSignal): Promise<string> {
   const provider=await mobileProvider();
+  signal.throwIfAborted();
   if (provider.session) {
     try {
       const address=mobileAccount(provider);
@@ -51,16 +55,38 @@ export async function connectMobile(onUri:(uri:string)=>void): Promise<string> {
       await provider.disconnect();
     }
   }
-  const display=(uri:string)=>onUri(uri);
+  signal.throwIfAborted();
+  let topic="";
+  const display=(uri:string)=>{
+    topic=/^wc:([a-f0-9]{64})@2\?/.exec(uri)?.[1] || "";
+    if(!signal.aborted)onUri(uri);
+    else if(topic)provider.client.core.expirer.set(topic,0);
+  };
+  // UniversalProvider 2.26 abortPairingAttempt is a no-op. Expire just this QR.
+  let rejectPairing:(reason:unknown)=>void;
+  const cancelled=new Promise<never>((_,reject)=>{rejectPairing=reject;});
+  const abort=()=>{
+    rejectPairing(signal.reason);
+    if(topic)provider.client.core.expirer.set(topic,0);
+  };
+  signal.addEventListener("abort",abort,{once:true});
   provider.on("display_uri",display);
   try {
-    const session=await provider.connect({namespaces:{stellar:{chains:[chain],methods:["stellar_signXDR","stellar_signMessage"],events:["accountsChanged"]}}});
+    const pending=provider.connect({namespaces:{stellar:{chains:[chain],methods:["stellar_signXDR","stellar_signMessage"],events:["accountsChanged"]}}});
+    const session=await Promise.race([cancelled,pending.then(async approved=>{
+      if(signal.aborted && approved) {
+        await provider.client.disconnect({topic:approved.topic,reason:{code:6000,message:"Pairing cancelled"}});
+      }
+      return approved;
+    })]);
+    signal.throwIfAborted();
     if (!session) throw new Error("Mobile wallet connection was cancelled.");
     const address=mobileAccount(provider);
     sessionStorage.setItem(modeKey,"mobile");
     window.dispatchEvent(new Event("twoseats-wallet-changed"));
     return address;
   } finally {
+    signal.removeEventListener("abort",abort);
     provider.off("display_uri",display);
     onUri("");
   }
@@ -140,8 +166,4 @@ export async function disconnectWallet() {
   }
   sessionStorage.removeItem(modeKey);
   window.dispatchEvent(new Event("twoseats-wallet-changed"));
-}
-
-export async function cancelMobileConnection() {
-  if (providerPromise) (await providerPromise).abortPairingAttempt();
 }

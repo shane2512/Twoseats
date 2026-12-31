@@ -14,11 +14,12 @@ const routes={
   pair:base+"/pairs/"+voucher,voucher:base+"/vouchers/"+voucher,redeem:base+"/vouchers/"+voucher+"/redeem",
   reclaim:base+"/reclaim",receipt:base+"/receipts/"+voucher,help:"/help"
 };
-const browser=await chromium.launch({channel:"chrome"});
+const browser=await chromium.launch({channel:process.env.TWOSEATS_BROWSER || "chrome"});
 const failures=[];
 try{
-  const page=await browser.newPage({baseURL:"http://127.0.0.1:3000",reducedMotion:"reduce"});
+  const page=await browser.newPage({baseURL:process.env.TWOSEATS_TEST_ORIGIN || "http://127.0.0.1:3000",reducedMotion:"reduce"});
   page.setDefaultTimeout(16000);
+  if(process.env.TWOSEATS_TEST_ORIGIN) page.setDefaultNavigationTimeout(60000);
   page.on("pageerror",e=>failures.push(e.message));
   page.on("console",m=>{if(m.type()==="error") failures.push(m.text());});
   const button=name=>page.getByRole("button",{name,exact:true});
@@ -78,7 +79,11 @@ try{
         await page.getByRole("button",{name:/Browser wallet/}).waitFor();
         await capture("wallet",320);
         await page.getByRole("button",{name:/Mobile wallet/}).click();
-        await page.getByRole("dialog").getByText(/HTTPS/).waitFor();
+        if(page.url().startsWith("https://")){
+          await page.getByAltText("WalletConnect pairing code").waitFor({timeout:30000});
+          await page.getByRole("button",{name:"Cancel connection"}).click();
+          await page.waitForFunction(()=>!document.querySelector('[alt="WalletConnect pairing code"]'));
+        } else await page.getByRole("dialog").getByText(/HTTPS/).waitFor();
         await page.getByRole("button",{name:/Browser wallet/}).click();
         await page.getByRole("dialog").getByText(/extension enabled/).waitFor();
         await page.keyboard.press("Escape");

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import {fileURLToPath} from "node:url";
 import {chromium} from "playwright-core";
 
-const url="http://127.0.0.1:3000/";
-const browser=await chromium.launch({channel:"chrome",headless:true});
+const url=(process.env.TWOSEATS_TEST_ORIGIN || "http://127.0.0.1:3000")+"/";
+const browser=await chromium.launch({channel:process.env.TWOSEATS_BROWSER || "chrome",headless:true});
 const errors=[];
 try {
   for(const [width,height] of [[1280,800],[360,800],[768,900],[844,390],[320,640]]){
@@ -19,7 +19,7 @@ try {
       const el=document.querySelector(s);
       return getComputedStyle(el).opacity==="1" && getComputedStyle(el).visibility==="visible";
     },selector,{timeout:8000});
-    await page.goto(url);
+    await page.goto(url,{timeout:60000});
     await page.waitForSelector(".ts-home[data-playing]");
     await page.evaluate(()=>document.fonts.ready);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"horizontal overflow "+width);
