@@ -23,6 +23,23 @@ async function matches(cookie) {
  return fetch(base+"/api/events/"+event+"/matches",{headers:{"Cookie":cookie}});
 }
 (async()=>{
+ const membersPath=process.argv[4];
+ if(membersPath){
+   assert.match(membersPath,/^[a-f0-9]{64}$/);
+   const admin=await signIn("club-a");
+   const address=cli(["keys","address","twoseats-proof-club-a"]);
+   const other=cli(["keys","address","twoseats-proof-club-b"]);
+   const wrong=await signIn("club-b");
+   const members=(cookie,wallet)=>fetch(base+"/api/events/"+event+"/communities/"+membersPath+"/members",{headers:{"Cookie":cookie,"X-Wallet":wallet}});
+   assert.equal((await members(admin,other)).status,403);
+   assert.equal((await members(wrong,other)).status,403);
+   const request=await members(admin,address);
+   assert.equal(request.status,200);
+   const data=await request.json();
+   assert.deepEqual(data.members,[{address:cli(["keys","address","twoseats-proof-learner-a"]),approved:true}]);
+   assert.equal((await fetch(base+"/api/events/"+event+"/profile",{headers:{"Cookie":admin,"X-Wallet":other}})).status,400);
+   console.log("Verified signed admin lookup, wrong admin and switched wallet denial.");
+ }
  const [a,b]=await Promise.all([signIn("learner-a"),signIn("learner-b")]);
  await profile(a,{alias:"Fixture A",interests:["design","music"],availability:"",optedIn:true});
  await profile(b,{alias:"Fixture B",interests:["design","coffee"],availability:"",optedIn:true});

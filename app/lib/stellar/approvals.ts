@@ -40,7 +40,7 @@ export function checkFee(fee:string,reviewed:string){
 async function verified(scope:Scope,item:Decision,hash:string):Promise<Result>{
   const member=await membership(scope.id,item.address);
   if(item.approve?(!member?.approved || hex(member.community)!==scope.group):!!member)
-    throw new Error("Confirmed transaction, but membership changed. Refresh requests.");
+    return {hash,message:"Transaction confirmed, but membership changed. Refresh requests."};
   return {done:true,hash,message:item.approve?"Approved":"Rejected"};
 }
 
@@ -72,8 +72,9 @@ export async function submitDecision(scope:Scope,item:Decision):Promise<Result>{
   });
   const hash=result.hash;
   if(result.status==="UNKNOWN")return {hash,message:"Not yet confirmed. Recheck before continuing.",pending:true};
+  const saved=localStorage.getItem(key);
   const state=result.status==="CONFIRMED"?await verified(scope,item,hash):{hash,message:"Transaction failed. Review and retry."};
-  localStorage.removeItem(key);
+  if(saved && JSON.parse(saved).hash===hash && localStorage.getItem(key)===saved)localStorage.removeItem(key);
   return state;
 }
 

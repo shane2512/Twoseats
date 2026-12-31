@@ -138,7 +138,7 @@ function Requests({scope,closed}:{scope:Scope;closed:boolean}){
   return <section id="requests" className="panel stack">
     <h2>Member requests</h2>
     {!rows && <p>Sign a free message to see your group’s requests. Approvals and rejections each require a separate transaction.</p>}
-    <button disabled={busy} className={rows?"quiet":""} onClick={()=>void run(()=>load(true))}>{rows?"Refresh requests":"Sign in to load requests"}</button>
+    <button disabled={busy || !!review.length} className={rows?"quiet":""} onClick={()=>void run(()=>load(true))}>{rows?"Refresh requests":"Sign in to load requests"}</button>
     <p role="status">{status}</p>
     {blocked && <p role="alert">A submitted decision needs verification. Refresh requests before signing again.</p>}
     {limited && <p role="alert">Some records could not be checked. Refresh or look up a wallet.</p>}
