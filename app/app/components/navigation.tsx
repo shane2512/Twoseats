@@ -2,6 +2,7 @@
 
 import {usePathname} from "next/navigation";
 import {Mark} from "../landing/art";
+import ProfileMenu from "./profile-menu";
 import {WalletButton} from "./wallet-badge";
 
 export default function Navigation(){
@@ -14,6 +15,6 @@ export default function Navigation(){
         <a key={href} href={href} aria-current={path===href?"page":undefined}>{label}</a>)}
     </nav>
     <a className="network" href="/help#testnet">Stellar Testnet</a>
-    <WalletButton/>
+    <div className="account"><WalletButton/><ProfileMenu/></div>
   </header>;
 }

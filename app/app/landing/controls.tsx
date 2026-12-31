@@ -1,6 +1,7 @@
 "use client";
 
 import {useRef} from "react";
+import ProfileMenu from "../components/profile-menu";
 import {WalletButton} from "../components/wallet-badge";
 import {Mark} from "./art";
 
@@ -16,6 +17,7 @@ export default function Controls(){
       </button>
       <WalletButton/>
       <button type="button" title="Menu" aria-label="Menu" onClick={()=>dialog.current?.showModal()}><svg viewBox="0 0 24 24">{[6,18].map(x=>[6,18].map(y=><circle key={x+'-'+y} cx={x} cy={y} r="2.6"/>))}</svg></button>
+      <ProfileMenu/>
     </nav>
     <dialog ref={dialog} aria-labelledby="panel-title" data-lenis-prevent="" onClick={e=>{if(e.target===e.currentTarget) dialog.current?.close();}}>
       <div><button className="dismiss" aria-label="Close" onClick={()=>dialog.current?.close()}>×</button>

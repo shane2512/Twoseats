@@ -133,6 +133,9 @@ details p { padding:8px 0 }
 .wallet small { color:#eee; font-weight:450 }
 .wallet [role=status] { display:block; padding-top:12px }
 .wallet img,.screen img { max-width:100%; height:auto; border-radius:14px }
+@media(min-width:901px) and (max-width:980px){
+  header nav { margin-left:0 }
+}
 @media(max-width:900px){
   .split { grid-template-columns:minmax(0,1fr) }
   .split > .event-actions { order:-1 }
@@ -171,13 +174,45 @@ details p { padding:8px 0 }
   header nav { padding:10px 0 0; justify-content:space-between }
 }
 @media(max-width:350px){
-  header { gap:6px }
-  header .brand { font-size:1.1rem; gap:4px }
-  header .connect { padding:8px 12px; gap:6px }
-  header .connect svg { width:16px }
   .screen .address { font-size:.84rem }
   .ts-home .home-nav button.connect { padding:0 8px; font-size:12px }
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important }
+}
+
+.account,.profile-tabs { display:flex; align-items:center; gap:8px }
+.profile-trigger.round { width:46px; height:46px }
+.profile-trigger:has(+ :popover-open) { background:var(--heat) }
+.ts-home .home-nav .profile-trigger svg { width:22px; color:white }
+#profile-menu {
+  position:fixed; inset:80px max(var(--edge),(100vw - 1420px)/2) auto auto;
+  margin:0; width:min(310px,100vw - 24px); max-height:calc(100dvh - 96px);
+  padding:12px; border:var(--line); border-radius:25px; color:white; background:#191919;
+  box-shadow:0 20px 54px #0006; overflow:auto; overscroll-behavior:contain;
+  font:500 16px/1.3 "DM Sans Variable",sans-serif; letter-spacing:-.02em;
+}
+.ts-home #profile-menu { top:calc(var(--edge) + var(--control) + 12px); right:var(--edge); max-height:calc(100dvh - var(--edge) - var(--control) - 24px) }
+#profile-menu .row { padding:9px 13px 15px; border-bottom:var(--line); margin-bottom:6px }
+#profile-menu small { color:var(--pale) }
+#profile-menu :is(a,button) {
+  display:flex; justify-content:space-between; align-items:center; width:100%; min-height:44px;
+  border:0; border-radius:13px; background:transparent; padding:10px 13px; font:inherit; color:white; text-decoration:none;
+}
+#profile-menu a::after { content:"↗"; color:#ff724e }
+#profile-menu button { margin-top:7px; border-top:var(--line); border-radius:0 }
+#profile-menu :is(a,button):is(:hover,:focus-visible) { background:var(--heat); border-radius:13px }
+#profile-menu a:is(:hover,:focus-visible)::after { color:white }
+.profile-tabs { flex-wrap:wrap }
+.profile-tabs a { padding:10px 16px; border-radius:28px; border:var(--line); text-decoration:none; background:#15151588; font-size:.94rem; min-height:44px }
+.profile-tabs a:is(:hover,[aria-current]) { background:white; color:var(--ink) }
+@media(max-width:600px){
+  .profile-tabs { display:grid; grid-template-columns:1fr 1fr }
+  .profile-tabs a { display:grid; place-items:center; text-align:center; font-size:.85rem; padding:8px 4px }
+}
+@media(max-width:390px){
+  header .connect svg { display:none }
+  header .brand { font-size:1.06rem; gap:4px }
+  header .connect { padding:8px 10px; font-size:.84rem }
+  header { gap:6px }
 }
