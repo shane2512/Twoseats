@@ -16,6 +16,7 @@ export default function EventActions({base,organizer,vendor,closed}:{base:string
       <div className="actions">
         {owner && <Action href={base+"/manage"}>Manage event</Action>}
         {!owner && !seller && !closed && <Action href={base+"/join"}>Join this event</Action>}
+        {!owner && !seller && !closed && <Action href={base+"/communities/new"}>Register a community</Action>}
         {!owner && !seller && !closed && <Action quiet href={base+"/matches"}>Find a seat</Action>}
         {(owner || !address) && !closed && <Action quiet href={base+"/fund"}>Fund event</Action>}
         {owner && closed && <Action href={base+"/reclaim"}>Check refund</Action>}
@@ -23,7 +24,6 @@ export default function EventActions({base,organizer,vendor,closed}:{base:string
       {closed && <Action quiet href="/events">Find another event</Action>}
       <ShareEvent/>
       {!owner && <a href={base+"/join"}>My membership & profile</a>}
-      {!owner && !seller && !closed && <a href={base+"/communities/new"}>Register a community</a>}
       {!owner && <a href={base+"/manage"}>Organizer dashboard</a>}
       {owner && <a href={base+"/communities/review"}>Review communities</a>}
     </section>

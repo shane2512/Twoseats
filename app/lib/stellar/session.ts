@@ -19,3 +19,13 @@ export async function signIn() {
   }));
   return address;
 }
+
+export async function hasSession(address:string){
+  return (await json(await fetch("/api/session",{headers:{"X-Wallet":address},cache:"no-store"}))).active===true;
+}
+
+export async function authenticated(address:string){
+  if(await walletAccess()!==address || (!await hasSession(address) && await signIn()!==address))
+    throw new Error("The wallet account changed. Reconnect.");
+  return {"X-Wallet":address};
+}

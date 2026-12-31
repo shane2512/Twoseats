@@ -1,9 +1,9 @@
 "use client";
 
-import { use, useCallback, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import { client, eventId } from "../../../../lib/stellar/v2-client";
-import { json, signIn } from "../../../../lib/stellar/session";
+import {authenticated,hasSession,json} from "../../../../lib/stellar/session";
 import {Screen,Action} from "../../../components/screen";
 import ShareEvent from "../../../components/share-event";
 import {useWallet} from "../../../components/wallet-badge";
@@ -11,6 +11,7 @@ import TransactionAction from "../../../components/transaction-action";
 
 type Match = {address:string; alias:string; interests:string[]; availability:string};
 function Candidate({match,id}: {match:Match;id:string}) {
+  const {address}=useWallet();
   const [skipped,setSkipped]=useState(false);
   const [pair,setPair]=useState("");
   const [expiry,setExpiry]=useState<bigint>();
@@ -29,9 +30,8 @@ function Candidate({match,id}: {match:Match;id:string}) {
     <TransactionAction label="Review invitation" storageKey={"proposal:"+id+":"+match.address}
       summary={"Propose an introduction to " + match.alias + " (" + match.address + "). No funds are reserved until they accept."} onConfirmed={confirmed}
       prepare={async account=>{
-        const signedIn=await signIn();
-        if (signedIn!==account) throw new Error("Wallet account changed. Try again.");
-        const latest=await json(await fetch("/api/events/"+id+"/matches",{cache:"no-store"}));
+        if (address!==account) throw new Error("Wallet account changed. Try again.");
+        const latest=await json(await fetch("/api/events/"+id+"/matches",{cache:"no-store",headers:await authenticated(account)}));
         if (!latest.matches.some((candidate:Match)=>candidate.address===match.address)) throw new Error("This person is no longer available.");
         const event=(await client().read_event({event_id:eventId(id)})).result.unwrap();
         setExpiry(event.expires_at);
@@ -50,37 +50,74 @@ export default function Matches({params}: {params:Promise<{id:string}>}) {
   return <Suggestions id={id} key={id+wallet.address+wallet.network}/>;
 }
 function Suggestions({id}:{id:string}){
+  const {address,network,open}=useWallet();
   const [busy,setBusy]=useState(false);
   const [matches,setMatches]=useState<Match[]>();
   const [status,setStatus]=useState("");
-  async function load() {
-    setBusy(true);setStatus("Check the sign-in message in your wallet.");setMatches(undefined);
-    try {
-      await signIn();
-      const result=await json(await fetch("/api/events/"+id+"/matches",{cache:"no-store"}));
-      setMatches(result.matches);
-      setStatus(result.matches.length?"":"No eligible attendees are available right now.");
-    } catch(error) {setStatus(error instanceof Error ? error.message:"Could not load matches.");}
+  const [loaded,setLoaded]=useState(false);
+  const [alias,setAlias]=useState("");
+  const [interests,setInterests]=useState("");
+  const [availability,setAvailability]=useState("");
+  const [optedIn,setOptedIn]=useState(false);
+  const [saved,setSaved]=useState(false);
+  const base="/events/"+id;
+  const api="/api"+base;
+  async function suggestions(){
+    setMatches(undefined);
+    const result=await json(await fetch(api+"/matches",{cache:"no-store",headers:{"X-Wallet":address}}));
+    setMatches(result.matches);
+    setStatus(result.matches.length?"":"No eligible attendees are available right now.");
+  }
+  async function load(prompt:boolean){
+    if(!address){open();return;}
+    setBusy(true);setStatus("Checking your wallet session…");
+    try{
+      if(!prompt && !await hasSession(address)){setStatus("");return;}
+      const {profile}=await json(await fetch(api+"/profile",{cache:"no-store",headers:prompt?await authenticated(address):{"X-Wallet":address}}));
+      setAlias(profile?.alias||"");setInterests(profile?.interests.join(", ")||"");setAvailability(profile?.availability||"");
+      setOptedIn(!!profile?.optedIn);setSaved(!!profile?.optedIn);setLoaded(true);setStatus("");
+      if(profile?.optedIn)await suggestions();
+    }catch(e){setStatus(e instanceof Error?e.message:"Could not load your profile.");}
     finally{setBusy(false);}
   }
-  const base="/events/"+id;
-  return <Screen title="Find a seat" label="Attendee · 02 / 03" back={[base,"Event"]} lead="Meet someone from another community. You can pass on any suggestion, and nothing is reserved until you both agree." art={4}>
+  useEffect(()=>{if(address && network==="Testnet")void load(false);},[address,network,id]);
+  async function save(remove=false){
+    if(remove && !window.confirm("Delete your private profile? Your public membership will remain."))return;
+    setBusy(true);setStatus("Checking your wallet and saving your choice…");
+    try{
+      const headers=await authenticated(address);
+      await json(await fetch(api+"/profile",{method:remove?"DELETE":"PUT",headers:{...headers,"Content-Type":"application/json"},
+        body:remove?undefined:JSON.stringify({alias,interests:interests.split(",").map(x=>x.trim()).filter(Boolean),availability,optedIn})}));
+      setMatches(undefined);setSaved(!remove && optedIn);
+      if(remove){setAlias("");setInterests("");setAvailability("");setOptedIn(false);setStatus("Profile deleted. On-chain membership remains.");}
+      else if(optedIn)await suggestions();
+      else setStatus("Profile saved. Networking is off.");
+    }catch(e){setStatus(e instanceof Error?e.message:"Could not update your profile.");}
+    finally{setBusy(false);}
+  }
+  return <Screen title="Find a seat" label="Attendee · 02 / 03" back={[base,"Event"]} lead="Choose whether to meet someone from another community. You can skip any suggestion." art={4}>
     <div className="stack">
-      <div className="split">
-        <section className="panel stack">
-          <span className="tag">Private suggestions</span>
-          <h2>Who shares your interests?</h2>
-          <p>Sign in to check your membership and see who else has opted in. You can change your mind at any time before accepting.</p>
-          <button disabled={busy} onClick={()=>void load()}>{busy?"Checking…":matches?"Refresh suggestions":"Sign in to find people"}</button>
-          <p role="status">{status}</p>
-          {matches?.length===0 && <ShareEvent path={base}/>}
-        </section>
-        <aside className="panel stack"><h2>Your profile</h2><p>Choose what to share and when you’re available.</p>
-          <Action quiet href={base+"/join"}>Edit profile or opt out</Action>
-          <a href={base}>Back to the event</a>
-        </aside>
-      </div>
-      {matches && <ul className="tiles">{matches.map(match=><Candidate key={match.address} match={match} id={id}/>)}</ul>}
+      <section className="panel stack">
+        <h2>Profile & networking</h2>
+        <p>Only opted-in, eligible members see suggestions. Choose shared interests to help find a conversation starter. Keep contact details private.</p>
+        {network==="Wrong network"?<p role="alert">Select Stellar Testnet in your wallet.</p>:!loaded?<><p>Sign a free message to open your private profile. Signing in does not opt you in.</p>
+          <button disabled={busy} onClick={()=>void load(true)}>Sign in to find people</button>
+          <a href={base+"/join"}>Check membership</a></>:<>
+          <label>Display name<input required value={alias} disabled={busy} onChange={e=>setAlias(e.target.value)} maxLength={50}/></label>
+          <label>Interests · Separate with commas<input value={interests} disabled={busy} onChange={e=>setInterests(e.target.value)}/></label>
+          {interests.trim() && <div className="chips">{interests.split(",").map(t=>t.trim()).filter(Boolean).map((item,i)=><span key={i}>{item}</span>)}</div>}
+          <label>Availability, optional<input value={availability} disabled={busy} onChange={e=>setAvailability(e.target.value)} maxLength={120}/></label>
+          <label><input type="checkbox" checked={optedIn} disabled={busy} onChange={e=>setOptedIn(e.target.checked)}/> I want to see suggestions and be discoverable.</label>
+          <div className="actions"><button disabled={busy || !alias.trim()} onClick={()=>void save()}>{optedIn?"Save & find people":saved?"Save & opt out":"Save profile"}</button>
+            <button className="quiet" disabled={busy} onClick={()=>void save(true)}>Delete profile</button>
+            {saved && optedIn && <button className="quiet" disabled={busy} onClick={()=>void load(true)}>Refresh suggestions</button>}</div>
+          <p>Clear the checkbox and save to opt out. Deleting your profile keeps your public membership.</p>
+        </>}
+        <p role="status">{status}</p>
+        <a href={base}>{saved?"Back to the event":"Skip networking"}</a>
+        {matches?.length===0 && <ShareEvent path={base}/>}
+      </section>
+      {matches && optedIn && saved && <ul className="tiles">{matches.map(match=><Candidate key={match.address} match={match} id={id}/>)}</ul>}
     </div>
   </Screen>;
 }

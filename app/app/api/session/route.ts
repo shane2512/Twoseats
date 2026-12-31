@@ -2,6 +2,12 @@ import { cookies } from "next/headers";
 import { assertOrigin, services } from "../../../lib/server/services";
 
 export const runtime = "nodejs";
+export async function GET(request:Request){
+  const token=(await cookies()).get("twoseats_session")?.value||"";
+  const address=services().sessions.resolve(token);
+  return Response.json({active:!!address && address===request.headers.get("X-Wallet")},{headers:{"Cache-Control":"private, no-store"}});
+}
+
 export async function DELETE(request: Request) {
   try {
     const { sessions, origin } = services();

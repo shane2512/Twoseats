@@ -24,7 +24,7 @@ export default function Directory({listings,unavailable}:{listings:Listing[];una
         {card.status!=="Closed" && <button className="quiet" aria-expanded={group===card.id} onClick={()=>setGroup(group===card.id?"":card.id)}>
           {group===card.id?"Hide communities":"Approved communities"}
         </button>}
-        {group===card.id && <Communities key={card.id} eventId={card.id} compact/>}
+        {group===card.id && <Communities key={card.id} eventId={card.id} closed={card.status==="Closed"} compact/>}
       </li>)}</ul>:<p role="status">No {filter==="All"?"recent":filter.toLowerCase()} events found.</p>}
     {results.length>limit && <button className="quiet" onClick={()=>setLimit(limit+5)}>Show more events</button>}
     <p>Listings cover recent Testnet activity. For an older event, use its ID.</p>

@@ -46,7 +46,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         <dt>Event opens</dt><dd>{new Date(Number(event.opens_at) * 1000).toUTCString()}</dd>
         <dt>Event closes</dt><dd>{new Date(Number(event.expires_at) * 1000).toUTCString()}</dd>
       </dl></section>
-      <Communities eventId={id}/>
+      <Communities eventId={id} closed={status==="Closed"}/>
       </div>
       <EventActions base={"/events/"+id} organizer={event.organizer} vendor={event.vendor} closed={status==="Closed"}/>
       </div>

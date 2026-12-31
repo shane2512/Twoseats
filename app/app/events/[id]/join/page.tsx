@@ -1,138 +1,101 @@
 "use client";
 
-import { use, useCallback, useEffect, useState } from "react";
-import { Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
-import { Api, Server } from "@stellar/stellar-sdk/rpc";
-import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../../../lib/stellar/client";
-import type { Community, Member } from "../../../../lib/stellar/v2/types";
-import { client, eventId } from "../../../../lib/stellar/v2-client";
-import { json, signIn } from "../../../../lib/stellar/session";
+import {use,useCallback,useEffect,useState} from "react";
+import {useSearchParams} from "next/navigation";
+import {client,eventId} from "../../../../lib/stellar/v2-client";
+import {hex,invitationState,invitePath,membership,onboarding} from "../../../../lib/stellar/onboarding";
+import {useOnboarding} from "../../../components/use-onboarding";
 import {Screen,Action} from "../../../components/screen";
 import {useWallet} from "../../../components/wallet-badge";
 import TransactionAction from "../../../components/transaction-action";
 
-export default function Join({params}: {params:Promise<{id:string}>}) {
+export default function Join({params}:{params:Promise<{id:string}>}){
   const {id}=use(params);
-  const wallet=useWallet();
-  return <Profile key={id+wallet.address+wallet.network} id={id}/>;
+  const codes=useSearchParams().getAll("community");
+  const group=codes.length===0?undefined:codes.length===1?codes[0].toLowerCase():"";
+  const {address,network}=useWallet();
+  return <Invitation key={JSON.stringify([id,group,address,network])} id={id} group={group}/>;
 }
-function Profile({id}:{id:string}){
-  const [communityId,setCommunityId]=useState("");
-  const [found,setFound]=useState<{key:string;value:Community}>();
-  const community=found?.key===communityId?found.value:undefined;
-  const [busy,setBusy]=useState(false);
-  const [savedOptIn,setSavedOptIn]=useState(false);
-  const [member,setMember]=useState<Member>();
-  const [address,setAddress]=useState("");
-  const [alias,setAlias]=useState("");
-  const [interests,setInterests]=useState("");
-  const [availability,setAvailability]=useState("");
-  const [optedIn,setOptedIn]=useState(false);
-  const [status,setStatus]=useState("");
-  const [recent,setRecent]=useState<{id:string;name:string;approved:boolean}[]>([]);
-  useEffect(()=>{void fetch("/api/events/"+id+"/communities",{cache:"no-store"}).then(r=>{if(!r.ok) throw new Error(); return r.json();}).then(data=>setRecent(data.communities || [])).catch(()=>setStatus("Recent communities are unavailable. Use a community ID."));},[id]);
-  const refresh=useCallback(async(hash:string)=>{
-    const result=await new Server(TESTNET_RPC,{timeout:10000}).getTransaction(hash);
-    if(result.status!==Api.GetTransactionStatus.SUCCESS) throw new Error("Could not verify membership transaction.");
-    const envelope=TransactionBuilder.fromXdr(result.envelopeXdr.toXdr("base64"),TESTNET_PASSPHRASE);
-    if (!(envelope instanceof Transaction)) throw new Error("Unexpected transaction.");
-    const saved=(await client().read_member({event_id:eventId(id),attendee:envelope.source})).result.unwrap();
-    setAddress(envelope.source);
-    setMember(saved);
-    setStatus("Request confirmed. Check back after the community admin approves.");
-  },[id]);
-  async function connect() {
-    setBusy(true);setStatus("Review the sign-in message in your wallet.");
-    try {
-      const account=await signIn();
-      setAddress(account);
-      setMember(undefined);
-      setAlias("");
-      setInterests("");
-      setAvailability("");
-      setOptedIn(false); setSavedOptIn(false);
-      const saved=await json(await fetch("/api/events/"+id+"/profile",{cache:"no-store"}));
-      if (saved.profile) {
-        setAlias(saved.profile.alias);
-        setInterests(saved.profile.interests.join(", "));
-        setAvailability(saved.profile.availability);
-        setOptedIn(saved.profile.optedIn);setSavedOptIn(saved.profile.optedIn);
-      }
-      const tx=await client().read_member({event_id:eventId(id),attendee:account});
-      setMember(tx.result.unwrap());
-      setStatus("Membership loaded.");
-    } catch(error) { setStatus(error instanceof Error && error.message.includes("Connect a wallet")?error.message:"Membership could not be verified. Check your wallet or request to join below."); }
-    finally{setBusy(false);}
-  }
-  async function profile(remove=false) {
-    if(remove && !window.confirm("Delete your private profile? Your public membership will remain."))return;
-    setBusy(true);setStatus("Review the sign-in message in your wallet.");
-    try {
-      const account=await signIn();
-      if (address && account!==address) throw new Error("Wallet account changed. Reconnect.");
-      setAddress(account);
-      const response=await fetch("/api/events/"+id+"/profile",{
-        method:remove?"DELETE":"PUT",
-        headers:remove?{}:{"Content-Type":"application/json"},
-        body:remove?undefined:JSON.stringify({alias,interests:interests.split(",").map(s=>s.trim()).filter(Boolean),availability,optedIn})
-      });
-      await json(response);
-      setSavedOptIn(!remove && optedIn);
-      if(remove){setAlias("");setInterests("");setAvailability("");setOptedIn(false);}
-      setStatus(remove?"Profile deleted. On-chain membership remains.":"Profile saved.");
-    } catch(error) {setStatus(error instanceof Error ? error.message:"Could not save the profile.");}
-    finally{setBusy(false);}
-  }
 
+function Invitation({id,group}:{id:string;group?:string}){
+  const {address,network,open}=useWallet();
   const base="/events/"+id;
-  const eligible=member?.approved && !member.used;
-  async function lookup(code:string){
-    setFound(undefined);
-    setCommunityId(code);
-    setStatus("Checking community…");
-    try{
-      const tx=await client().read_community({event_id:eventId(id),id:eventId(code)});
-      setFound({key:code,value:tx.result.unwrap()});setStatus("");
-    }catch{setStatus("Community could not be found. Check the ID and retry.");}
+  const {data,error,refresh}=useOnboarding(id,group,network==="Testnet"?address:undefined);
+  const [recent,setRecent]=useState<{id:string;name:string;approved:boolean}[]>();
+  const [code,setCode]=useState("");
+  const [warning,setWarning]=useState("");
+  const [requested,setRequested]=useState(false);
+  const member=data?.member;
+  const own=member && hex(member.community);
+  const status=data && group?invitationState(data.closed,!!data.community?.approved,group,member):undefined;
+  const matches=base+"/matches"+(own?"?community="+own:"");
+  useEffect(()=>{
+    if(group!==undefined)return;
+    if(own){location.replace(invitePath(id,own));return;}
+    const controller=new AbortController();
+    void fetch("/api/events/"+id+"/communities",{cache:"no-store",signal:controller.signal})
+      .then(r=>{if(!r.ok)throw new Error();return r.json();}).then(r=>setRecent(r.communities))
+      .catch(()=>{if(!controller.signal.aborted)setWarning("Recent groups unavailable. Use the community ID.");});
+    return ()=>controller.abort();
+  },[id,group,own]);
+  useEffect(()=>{
+    if(status==="approved")location.replace(matches);
+  },[status,matches]);
+  const pendingKey=["join-request",id,group,address].join(":");
+  useEffect(()=>{
+    if(!address || !group)return;
+    if(status==="waiting")sessionStorage.setItem(pendingKey,"pending");
+    setRequested(sessionStorage.getItem(pendingKey)==="pending");
+  },[pendingKey,group,address,status]);
+  async function recheck(account:string){
+    const latest=await onboarding(id,group,account);
+    if(!group || !latest.community?.approved || latest.closed || latest.member){
+      refresh();
+      throw new Error("Eligibility changed. Checking your membership again.");
+    }
   }
-  return <Screen title="Join your community" label="Attendee · 01 / 03" back={[base,"Event"]} lead="Choose your group. Once the admin approves you, decide whether you’d like to meet someone." art={3}>
-    <div className="split">
+  const prepare=useCallback(async(account:string)=>{
+    if(!group || account!==address)throw new Error("Reconnect the selected wallet.");
+    const tx=await client(account).request_join({event_id:eventId(id),community_id:eventId(group),attendee:account},{timeoutInSeconds:600});
+    if(tx.simulation && "error" in tx.simulation)throw new Error("This wallet cannot join. Check your event role or refresh membership.");
+    return tx;
+  },[address,group,id]);
+  const confirmed=useCallback(async()=>{
+    const current=await membership(id,address);
+    if(!current || hex(current.community)!==group)throw new Error("Unable to confirm membership. Refresh to check.");
+    sessionStorage.setItem(pendingKey,"pending");refresh();
+  },[id,address,group,refresh,pendingKey]);
+  return <Screen title={data?.community?data.name:"Join your community"} label="Attendee · 01 / 03" back={[base,"Event"]}
+    lead={data?.title || "Check your community invitation on Stellar Testnet."} art={3}>
     <section className="panel stack">
-      <h2>Your membership</h2>
-      <p>Already requested a place? Sign in to check approval and restore your saved profile.</p>
-      <button className="quiet" disabled={busy} onClick={()=>void connect()}>Check my membership</button>
-      {address && <p className="address">{address}</p>}
-      {member?<span className="tag">{member.used?"Voucher already issued":member.approved?"Approved":"Awaiting community approval"}</span>:<>
-      {recent.some(item=>item.approved) && <div className="stack ruled"><h3>Approved communities</h3>
-        <div className="tabs">{recent.filter(item=>item.approved).map(item=><button aria-pressed={communityId===item.id} key={item.id} onClick={()=>void lookup(item.id)}>{item.name}</button>)}</div>
-      </div>}
-      <label>Community ID<input id="community-id" placeholder="Enter the ID from your admin" value={communityId} onChange={e=>{setCommunityId(e.target.value.trim().toLowerCase());setFound(undefined);}}/></label>
-      <button className="quiet" onClick={()=>void lookup(communityId)}>Find community</button>
-    {community && <><p>Admin: {community.admin}. Status: {community.approved?"Approved":"Awaiting approval"}.</p>
-      {community.approved && <TransactionAction key={communityId} label="Review membership request" storageKey={"join:"+id+":"+communityId}
-        summary={"Request membership in community " + communityId + "."} onConfirmed={refresh}
-        prepare={async account=>{
-          setAddress(account);
-          return client(account).request_join({event_id:eventId(id),community_id:eventId(communityId.trim().toLowerCase()),attendee:account},{timeoutInSeconds:600});
-        }}/>}
-    </>}
-    </>}
-    <p role="status">{status}</p>
-    {member && <a href="#alias">Go to profile</a>}
+      {error?<><p role="alert">{error}</p><button onClick={refresh}>Retry</button><Action quiet href={base+"/join"}>Browse communities</Action></>:!data?<p role="status">Checking the event and membership…</p>:<>
+        {data.community && <p className="address">Admin · {data.community.admin}</p>}
+        {data.closed?<><h2>Event closed</h2><p>New requests are closed.</p><Action quiet href={matches}>Manage my profile</Action></>:
+        network==="Wrong network"?<p role="alert">Switch your wallet to Stellar Testnet to continue.</p>:
+        group===undefined?<><h2>Approved communities</h2>
+          {recent?<div className="actions">{recent.filter(r=>r.approved).map(r=><Action key={r.id} href={invitePath(id,r.id)}>{r.name}</Action>)}
+            {!recent.some(r=>r.approved) && <p>No recent approved groups found.</p>}</div>:!warning && <p role="status">Loading groups…</p>}
+          <form className="fields" onSubmit={e=>{e.preventDefault();location.assign(invitePath(id,code));}}>
+            <label>Community ID<input id="community-id" value={code} required pattern="[a-f0-9]{64}" onChange={e=>setCode(e.target.value.trim().toLowerCase())}/></label>
+            <button className="quiet">Find community</button>
+          </form><p role="alert">{warning}</p>
+        </>:status==="pendingGroup"?<><p role="status">Waiting for organizer approval. Joining is unavailable.</p><button onClick={refresh}>Refresh status</button></>:
+        status==="conflict"?<><p role="alert">This wallet already requested or joined another community at this event.</p><Action href={invitePath(id,own!)}>View my membership</Action></>:
+        status==="approved"?<p role="status">Membership verified. Opening your networking options…</p>:
+        status==="waiting"?<><h2 role="status">Waiting for community approval</h2><p>We’ll check every 15 seconds. You can return to this link later.</p><button onClick={refresh}>Refresh status</button></>:
+        !address?<><h2>Request membership</h2><p>Connect a Testnet wallet to review the fee. You choose whether to meet someone after approval.</p><button onClick={open}>Choose wallet</button></>:
+        [data.event.organizer,data.event.vendor,data.community?.admin].includes(address)?<p role="alert">Use a separate attendee wallet for this event.</p>:
+        <>
+          {requested && <p role="status">Your previous request was removed. The admin may have rejected it. Check with them before requesting again.</p>}
+          <p>Only your public wallet is shared. Joining costs a network fee and does not opt you into matching.</p>
+          <TransactionAction label="Request to join" storageKey={"join:"+id+":"+group+":"+address}
+            summary={"Join "+data.name+" ("+group+") at "+data.title+" ("+id+")."} previewFor={address}
+            prepare={prepare} beforeSign={recheck} onConfirmed={confirmed}/>
+        </>}
+        {address && <p className="address">Wallet · {address}</p>}
+        {group && <><p>Membership requests close {new Date(Number(data.event.expires_at)*1000).toUTCString()}.</p>
+          <a href={base}>Back to event</a></>}
+      </>}
     </section>
-    <section className="panel fields"><h2>Profile & networking</h2>
-      <p>Only eligible, opted-in attendees can see your profile in suggestions. Keep contact details private.</p>
-      <label htmlFor="alias">Display name</label><input id="alias" value={alias} onChange={e=>setAlias(e.target.value)} maxLength={50}/>
-      <label htmlFor="interests">Interests · Separate with commas</label><input id="interests" value={interests} onChange={e=>setInterests(e.target.value)}/>
-      {interests.trim() && <div className="chips">{interests.split(",").map(t=>t.trim()).filter(Boolean).map((interest,i)=><span key={i}>{interest}</span>)}</div>}
-      <label htmlFor="availability">Availability, optional</label><input id="availability" value={availability} onChange={e=>setAvailability(e.target.value)} maxLength={120}/>
-      <label><input type="checkbox" checked={optedIn} onChange={e=>setOptedIn(e.target.checked)}/> I want to discover other attendees and be discoverable.</label>
-      <p>Sign in to save changes. Clear the checkbox and save to opt out. Deleting your profile leaves public chain records in place.</p>
-      <div className="actions"><button disabled={busy} onClick={()=>void profile()}>Save profile</button>
-        <button className="quiet" disabled={busy} onClick={()=>void profile(true)}>Delete profile</button></div>
-      {savedOptIn && eligible && optedIn && <Action href={base+"/matches"}>Find a seat</Action>}
-      {!savedOptIn && <a href={base}>Skip networking</a>}
-    </section>
-    </div>
   </Screen>;
 }

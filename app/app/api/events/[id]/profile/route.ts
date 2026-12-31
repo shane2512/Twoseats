@@ -3,11 +3,12 @@ import { assertOrigin, jsonBody, limit, services } from "../../../../../lib/serv
 
 export const runtime = "nodejs";
 type Context = {params: Promise<{id:string}>};
-export async function GET(_request: Request, {params}: Context) {
+export async function GET(request: Request, {params}: Context) {
   try {
     const {db, profiles, sessions} = services();
     const token = (await cookies()).get("twoseats_session")?.value || "";
-    if (!sessions.resolve(token)) throw new Error("Sign in again.");
+    const account=sessions.resolve(token);
+    if (!account || (request.headers.has("X-Wallet") && request.headers.get("X-Wallet")!==account)) throw new Error("Sign in again.");
     limit(db, token, 30);
     return Response.json({profile:profiles.get(token, (await params).id) || null}, {headers:{"Cache-Control":"no-store"}});
   } catch {
@@ -18,7 +19,8 @@ export async function GET(_request: Request, {params}: Context) {
     const {db, profiles, sessions, origin} = services();
     assertOrigin(request, origin);
     const token = (await cookies()).get("twoseats_session")?.value || "";
-    if (!sessions.resolve(token)) throw new Error("Sign in again.");
+    const account=sessions.resolve(token);
+    if (!account || (request.headers.has("X-Wallet") && request.headers.get("X-Wallet")!==account)) throw new Error("Sign in again.");
     limit(db, token, 30);
     const input = await jsonBody(request);
     await profiles.put(token, (await params).id, {alias:input.alias, interests:input.interests, availability:input.availability, optedIn:input.optedIn});
@@ -32,7 +34,8 @@ export async function DELETE(request: Request, {params}: Context) {
     const {db, profiles, sessions, origin} = services();
     assertOrigin(request, origin);
     const token = (await cookies()).get("twoseats_session")?.value || "";
-    if (!sessions.resolve(token)) throw new Error("Sign in again.");
+    const account=sessions.resolve(token);
+    if (!account || (request.headers.has("X-Wallet") && request.headers.get("X-Wallet")!==account)) throw new Error("Sign in again.");
     limit(db, token, 30);
     profiles.remove(token, (await params).id);
     return Response.json({ok:true}, {headers:{"Cache-Control":"no-store"}});
