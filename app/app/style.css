@@ -77,6 +77,16 @@ button:hover:enabled,.button:hover,.tabs button[aria-pressed=true] { color:var(-
 }
 .panel,.ticket { min-width:0; animation:rise .55s both }
 .split > :nth-child(2),.tiles > :nth-child(2) { animation-delay:.08s }
+.screen ul.tiles { padding:0; list-style:none }
+.chips { display:flex; gap:7px; flex-wrap:wrap }
+.chips span { padding:6px 12px; background:#ffffff14; border-radius:22px; font-size:.94rem }
+.ticket { background:radial-gradient(circle,#15151515 .6px,transparent .9px) 0 0 / 6px 6px,#f4f3f1; color:#191919 }
+.ticket .tag,.ticket p,.ticket dt { color:#444 }
+.ticket dt,.ticket dd,.ticket details { border-color:#17171742 }
+.ticket .figure { border-bottom:2px dashed #1717174d; padding-bottom:24px }
+.ticket button.quiet { background:#242424 }
+.ticket button.quiet:hover { color:white; background:var(--heat) }
+.ticket [role=alert]:not(:empty),.ticket [role=status]:not(:empty) { color:#641503 }
 .stack,.fields,.list,.transaction { display:grid; gap:18px; grid-template-columns:minmax(0,1fr); align-content:start; min-width:0 }
 .stack > :is(a,button),.fields > button,.transaction > :is(button,a) { justify-self:start }
 .row,.actions,.tabs { gap:10px; flex-wrap:wrap }

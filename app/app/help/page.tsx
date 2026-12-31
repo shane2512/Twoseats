@@ -1,3 +1,42 @@
-export default function Help() {
-  return <main><h1>Help</h1><h2>Use a Testnet wallet</h2><p>Connect a Stellar wallet configured for Testnet. You can obtain test XLM from Stellar Friendbot for network fees.</p><p>Your wallet will ask you to approve each transaction. Keep your recovery phrase private.</p><h2>About the experience</h2><p>Both people choose whether to accept an introduction. A voucher records authorization and payment, not attendance or delivery.</p></main>;
+import {Action,Screen} from "../components/screen";
+
+export default function Help(){
+  return <Screen title="How can we help?" label="TwoSeats guide" back={["/events","Events"]} art={1}
+    lead="Start with your role. You can browse events and check receipts without connecting a wallet.">
+    <div className="split">
+      <section className="panel stack">
+        <h2>At the event</h2>
+        <div>
+          <details open><summary>I’m attending</summary>
+            <p>Open your event and choose Join this event. Select an approved community and request membership. After the admin approves you, check your membership, save your profile and opt in.</p>
+            <p>Find a seat to meet someone from another group. Share the invitation link privately. You can decline or cancel a pending invitation. Both people must agree before funds are reserved.</p>
+            <Action href="/events">Find an event</Action>
+          </details>
+          <details id="organizer"><summary>I’m organizing</summary>
+            <p>Create an event with a separate vendor wallet, a fixed price for two and an end time. Fund the event, share the link and review registrations from at least two communities. After expiry, open the dashboard to reclaim unused funds.</p>
+            <Action quiet href="/events/new">Create an event</Action>
+          </details>
+          <details><summary>I run a community</summary>
+            <p>Register from the event page and share your review link with the organizer. After approval, choose Manage members under your community and check requests individually. A wallet alone cannot verify someone’s identity.</p>
+          </details>
+          <details><summary>I’m the vendor</summary>
+            <p>Scan the voucher QR code using your camera, open the link or enter the voucher ID on the event page. Verify the amount and recipient before signing. Only the designated vendor can redeem it, once and before expiry.</p>
+          </details>
+          <details><summary>How do I opt out?</summary>
+            <p>Open your membership, check your saved profile, clear the networking checkbox and save. To remove the profile, choose Delete profile. Public wallet records and previous consent transactions remain on the ledger.</p>
+          </details>
+        </div>
+      </section>
+      <aside className="panel stack" id="testnet">
+        <span className="tag">Stellar Testnet</span>
+        <h2>Wallet & fees</h2>
+        <p>Choose Connect wallet, then Browser wallet for the Varial extension or Mobile wallet for WalletConnect over HTTPS. Select Testnet. Never share your recovery phrase or private key.</p>
+        <p>Test XLM has no cash value. Use Friendbot in Stellar Lab to fund a Testnet account with its public address. Attendees pay no service price. Transactions can incur network fees.</p>
+        <a href="https://developers.stellar.org/docs/networks/index">Stellar’s Testnet funding guide ↗</a>
+        <h3 className="ruled">Waiting for confirmation?</h3>
+        <p>Refresh the transaction status before retrying. Check the explorer link, network and wallet. A wallet signature alone does not confirm payment.</p>
+        <Action quiet href="/events#event-id">Open by event ID</Action>
+      </aside>
+    </div>
+  </Screen>;
 }
