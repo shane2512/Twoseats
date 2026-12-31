@@ -55,7 +55,8 @@ try{
           await groups.click();
           await known.getByText("Alpha",{exact:true}).waitFor();
           await known.getByText("Beta",{exact:true}).waitFor();
-          await groups.click();
+          await known.getByRole("button",{name:"Hide communities"}).click();
+          assert.equal(await groups.getAttribute("aria-expanded"),"false");
         }
         if(await button("Show more events").count()){
           const count=await page.getByText("View event",{exact:true}).count();

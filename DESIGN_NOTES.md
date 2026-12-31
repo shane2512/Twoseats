@@ -31,3 +31,30 @@ On portrait screens the reflection sits above the headline. The ruler fades behi
 | Transition | [Desktop](evidence/landing/transition-1280.png) | [Narrow](evidence/landing/transition-360.png) |
 | Conversation prompts | [Desktop](evidence/landing/gallery-1280.png) | [Narrow](evidence/landing/gallery-360.png) |
 | Event links | [Desktop](evidence/landing/end-1280.png) | [Narrow](evidence/landing/end-360.png) |
+
+## December 31 · All routes
+
+Shane approved the remaining screens. The opening’s dot field, white outlined mark, tightly spaced DM Sans, graphite tones and arrow pills continue through navigation, role screens and Help. The flowing line illustrations use a series of ellipses sampled through a halftone mask. They settle after a single motion. The role panels echo the rounded tiles at 02.10. The three steps from 05.10–07.50 inform the attendee journey from joining to invitation. The bright scene at 11.95 informs the voucher and receipt. Transaction details stay still during review. Reduced motion removes the entrance effects.
+
+Connect wallet now opens the [same wallet chooser](evidence/screens/after-wallet-320.png) everywhere. On narrow screens the ID form precedes discovery results and event actions precede the ledger details.
+
+| Screen | 1280 px | 360 px |
+| --- | --- | --- |
+| Events | [Desktop](evidence/screens/after-events-1280.png) | [Narrow](evidence/screens/after-events-360.png) |
+| Create | [Desktop](evidence/screens/after-create-1280.png) | [Narrow](evidence/screens/after-create-360.png) |
+| Overview | [Desktop](evidence/screens/after-overview-1280.png) | [Narrow](evidence/screens/after-overview-360.png) |
+| Manage | [Desktop](evidence/screens/after-manage-1280.png) | [Narrow](evidence/screens/after-manage-360.png) |
+| Fund | [Desktop](evidence/screens/after-fund-1280.png) | [Narrow](evidence/screens/after-fund-360.png) |
+| Registration | [Desktop](evidence/screens/after-registration-1280.png) | [Narrow](evidence/screens/after-registration-360.png) |
+| Review | [Desktop](evidence/screens/after-review-1280.png) | [Narrow](evidence/screens/after-review-360.png) |
+| Members | [Desktop](evidence/screens/after-members-1280.png) | [Narrow](evidence/screens/after-members-360.png) |
+| Join | [Desktop](evidence/screens/after-join-1280.png) | [Narrow](evidence/screens/after-join-360.png) |
+| Matches | [Desktop](evidence/screens/after-matches-1280.png) | [Narrow](evidence/screens/after-matches-360.png) |
+| Pair | [Desktop](evidence/screens/after-pair-1280.png) | [Narrow](evidence/screens/after-pair-360.png) |
+| Voucher | [Desktop](evidence/screens/after-voucher-1280.png) | [Narrow](evidence/screens/after-voucher-360.png) |
+| Redeem | [Desktop](evidence/screens/after-redeem-1280.png) | [Narrow](evidence/screens/after-redeem-360.png) |
+| Reclaim | [Desktop](evidence/screens/after-reclaim-1280.png) | [Narrow](evidence/screens/after-reclaim-360.png) |
+| Receipt | [Desktop](evidence/screens/after-receipt-1280.png) | [Narrow](evidence/screens/after-receipt-360.png) |
+| Help | [Desktop](evidence/screens/after-help-1280.png) | [Narrow](evidence/screens/after-help-360.png) |
+
+The [screens folder](evidence/screens/) also includes the original directory, creation, overview, join, matches, voucher and Help views at both widths. The captures use the local production build and a clean Chrome profile. The unlocked QR and signing states require an eligible live voucher and participating wallets.
