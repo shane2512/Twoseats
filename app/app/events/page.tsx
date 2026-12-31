@@ -5,6 +5,7 @@ import { Server } from "@stellar/stellar-sdk/rpc";
 import { Client } from "../../lib/stellar/v2/client";
 import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../lib/stellar/client";
 import { displayXlm } from "../../lib/stellar/v2-client";
+import {recentContractEvents} from "../../lib/server/recent-events";
 import { services } from "../../lib/server/services";
 import EventLookup from "./event-lookup";
 
@@ -17,12 +18,10 @@ export default async function Events() {
   try {
     if(!contractId) throw new Error("Contract not configured");
     const server=new Server(TESTNET_RPC,{timeout:10000});
-    const [health,latest]=await Promise.all([server.getHealth(),server.getLatestLedger()]);
     const topic=nativeToScVal("event",{type:"symbol"}).toXdr("base64");
-    const events=await server.getEvents({startLedger:Math.max(health.oldestLedger,health.latestLedger-10000),
-      filters:[{type:"contract",contractIds:[contractId],topics:[[topic,"*"]]}],limit:100});
+    const [events,latest]=await Promise.all([recentContractEvents(contractId,[topic,"*"]),server.getLatestLedger()]);
     const client=new Client({contractId,networkPassphrase:TESTNET_PASSPHRASE,rpcUrl:TESTNET_RPC});
-    const unique=[...new Set(events.events.map(event=>Buffer.from(scValToNative(event.topic[1]) as Uint8Array).toString("hex")))].slice(-20).reverse();
+    const unique=[...new Set(events.map(event=>Buffer.from(scValToNative(event.topic[1]) as Uint8Array).toString("hex")))].slice(-20).reverse();
     cards=await Promise.all(unique.map(async id=>{
       const event=(await client.read_event({event_id:Buffer.from(id,"hex")})).result.unwrap();
       let title="Event "+id.slice(0,8)+"…";

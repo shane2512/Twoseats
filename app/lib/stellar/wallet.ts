@@ -67,7 +67,8 @@ export async function connectMobile(onUri:(uri:string)=>void): Promise<string> {
 }
 
 export async function connectDesktop(): Promise<string> {
-  const {getNetworkDetails,requestAccess}=await import("@stellar/varial-sdk");
+  const {getNetworkDetails,isConnected,requestAccess}=await import("@stellar/varial-sdk");
+  if(!(await isConnected()).isConnected) throw new Error("Open this page in a browser with the Varial extension enabled.");
   const network=await getNetworkDetails();
   if(network.error || network.networkPassphrase!==passphrase) throw new Error("Select Stellar Testnet in Varial.");
   const access=await requestAccess();
@@ -78,7 +79,9 @@ export async function connectDesktop(): Promise<string> {
 }
 
 export async function walletState(): Promise<{address:string;network:string}> {
-  if(sessionStorage.getItem(modeKey)==="mobile") {
+  const mode=sessionStorage.getItem(modeKey);
+  if(!mode)return {address:"",network:""};
+  if(mode==="mobile") {
     return {address:mobileAccount(await mobileProvider()),network:"Testnet"};
   }
   const {getAddress,getNetworkDetails}=await import("@stellar/varial-sdk");
