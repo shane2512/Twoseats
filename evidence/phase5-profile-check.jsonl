@@ -1,0 +1,24 @@
+﻿{"label":"v2 insufficient","pending":"7325380bb0dbbbdedaa681e69a39dbc12cc48a157169fecaac191e59f7796a35"}
+{"label":"v2 insufficient","hash":"7325380bb0dbbbdedaa681e69a39dbc12cc48a157169fecaac191e59f7796a35","ledger":6541495,"fee":"3620503"}
+{"event":"v2 insufficient","id":"ca7b65c24b6161f1812ab4b73fb33d381158271c201595afb2739644ca847faa","expiry":"1798732327"}
+{"label":"register club-a","pending":"925a4fba5c64669edb6fa9f3e2b46b53ed0997476b72893a6d1c8564959498c0"}
+{"label":"register club-a","hash":"925a4fba5c64669edb6fa9f3e2b46b53ed0997476b72893a6d1c8564959498c0","ledger":6541496,"fee":"3107638"}
+{"label":"approve club-a","pending":"080788cd22b49cda0f31c19fe727eaca4a181b4e485a3bc07b604549f18b8c62"}
+{"label":"approve club-a","hash":"080788cd22b49cda0f31c19fe727eaca4a181b4e485a3bc07b604549f18b8c62","ledger":6541497,"fee":"4572"}
+{"label":"register club-b","pending":"4b4386efd1e788ef9835d3425c91d5d3e0aac583f5dc7e5af5de7680f0436952"}
+{"label":"register club-b","hash":"4b4386efd1e788ef9835d3425c91d5d3e0aac583f5dc7e5af5de7680f0436952","ledger":6541498,"fee":"3107638"}
+{"label":"approve club-b","pending":"060855dd6c0441b1b49306b405fb8146d04ad6001175ad34ea4ddf900611f7ba"}
+{"label":"approve club-b","hash":"060855dd6c0441b1b49306b405fb8146d04ad6001175ad34ea4ddf900611f7ba","ledger":6541499,"fee":"4572"}
+{"label":"join learner-a","pending":"41fbf9acec38efa17f82e05e7440b4eb116dde91d732f7d13242ee35998ae99c"}
+{"label":"join learner-a","hash":"41fbf9acec38efa17f82e05e7440b4eb116dde91d732f7d13242ee35998ae99c","ledger":6541501,"fee":"1673191"}
+{"label":"approve learner-a","pending":"a2fd3d2ddbbb86abdd1363918d5ccdc838f5a8c02e25ebfcb1b67f2c35887073"}
+{"label":"approve learner-a","hash":"a2fd3d2ddbbb86abdd1363918d5ccdc838f5a8c02e25ebfcb1b67f2c35887073","ledger":6541502,"fee":"5230"}
+{"label":"join learner-b","pending":"3b9435375a74ca78816f947fc77ee9810d4b1298c175ae9a52d3bfa693dfbf2f"}
+{"label":"join learner-b","hash":"3b9435375a74ca78816f947fc77ee9810d4b1298c175ae9a52d3bfa693dfbf2f","ledger":6541503,"fee":"1673191"}
+{"label":"approve learner-b","pending":"d32eeddfc3addd731ea078018296bb686b8bd22824f7bdb245596f327b4161c2"}
+{"label":"approve learner-b","hash":"d32eeddfc3addd731ea078018296bb686b8bd22824f7bdb245596f327b4161c2","ledger":6541504,"fee":"5230"}
+{"communities":["a738b12a7b14dcb6898edb56ece50a7ef79b2571fe9036b1201ee981c2576b5c","948787c7f7de7e504008990bd079b0a3a784f3478dbbc7fbad67dc441a1bdc1a"]}
+{"label":"unfunded proposal","pending":"8b6f037c33e973091daa150faae1fd226dbf96864b8f8f849e8ee8d0bddea8e3"}
+{"label":"unfunded proposal","hash":"8b6f037c33e973091daa150faae1fd226dbf96864b8f8f849e8ee8d0bddea8e3","ledger":6541506,"fee":"4680784"}
+{"label":"insufficient pool","simulationError":"HostError: Error(Contract, #8)"}
+{"unfundedEvent":"ca7b65c24b6161f1812ab4b73fb33d381158271c201595afb2739644ca847faa","outcome":"PASS"}

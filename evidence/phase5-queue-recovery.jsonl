@@ -1,0 +1,10 @@
+﻿{"role":"learner-a","restored":"waiting"}
+{"label":"request learner-b","pending":"eafe9b63c9f2591c533d01bf7ca2a2191ba9b1209d14348b8352c3f67a6fb579"}
+{"label":"request learner-b","hash":"eafe9b63c9f2591c533d01bf7ca2a2191ba9b1209d14348b8352c3f67a6fb579","ledger":6541607,"fee":"1673191"}
+{"label":"first decision","pending":"dc11db5765fa5b1aab62cc3cce481d92a8dadf44dce23db8856f32fbd61d0eea"}
+{"label":"first decision","hash":"dc11db5765fa5b1aab62cc3cce481d92a8dadf44dce23db8856f32fbd61d0eea","ledger":6541608,"fee":"5230"}
+{"address":"GCGVQDGF2V2QV33RMJLZI6MWRDAOJ5JHS4WUHGJGI36CJBXSWAXM67NQ","result":{"done":true,"message":"first decision"}}
+{"address":"GC6U25BYKMAWNGPHJDVWMHVERTLSSIJ53CLS6KLOTU6ODWPN4LXDX2UO","result":{"hash":"fd793f47ac1b239790af2c5d976895974f412e1664dbf3fb634956b041d575ff","message":"FAILED","done":false}}
+{"label":"retry only second","pending":"69204bacd860bc243efc6f5757d094f79c1c109b06de78eaef3ca81390fe63c3"}
+{"label":"retry only second","hash":"69204bacd860bc243efc6f5757d094f79c1c109b06de78eaef3ca81390fe63c3","ledger":6541610,"fee":"5230"}
+{"partialQueue":"PASS"}

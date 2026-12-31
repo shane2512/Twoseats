@@ -1,0 +1,8 @@
+﻿{"label":"Phase 5 queue verification","pending":"d7cc429a804be598377eab98c60788857209a1a689f37964791cf9a84a79b23e"}
+{"label":"Phase 5 queue verification","hash":"d7cc429a804be598377eab98c60788857209a1a689f37964791cf9a84a79b23e","ledger":6541519,"fee":"3620503"}
+{"event":"Phase 5 queue verification","id":"0c400a2cfc866440f570e4457c0ab0a3e4c7be1766822cb74c57b42490a074cb","expiry":"1798732442"}
+{"label":"register","pending":"84a2582de8a7a044e5fa93cb981d5f9a01687ea0533451fc7eb96c4311803393"}
+{"label":"register","hash":"84a2582de8a7a044e5fa93cb981d5f9a01687ea0533451fc7eb96c4311803393","ledger":6541520,"fee":"3107638"}
+{"label":"approve community","pending":"56de62e50d65bf6b6cdc8cd4756194f7832b41c25c1423a471400cc2227577f2"}
+{"label":"approve community","hash":"56de62e50d65bf6b6cdc8cd4756194f7832b41c25c1423a471400cc2227577f2","ledger":6541523,"fee":"4572"}
+{"inPlaceApproval":true,"group":"220d598d7c84af05c0560d9f7b5158205d72fdcd6c0ef529361c0f7da09fd81e"}

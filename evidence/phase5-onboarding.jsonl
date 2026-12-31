@@ -1,0 +1,77 @@
+﻿{"network":"Test SDF Network ; September 2015","contractId":"CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVWOUPV","keys":{"provider":"GBPTMJFROFYWHK66F6T5N42L45NH3H7JTTXLVM3A3E3UULNZEEKUANS6","vendor":"GDQT7ZBUNTQ7HJH5BLTCJI7VXSNW5KQRCMQ7EJIVAW2GXPIQEE3W2SCU","club-a":"GAOGNS2MRGQFVCBUJM2FFLXHBAHM4WJL7IFTZJJS5ISY5CSMDZAM6JCQ","club-b":"GAVONK2S26JDENPZ4YTYOL5C3HC2YSXWIVLPH64DLGDXNYS2QRCJ4RGD","learner-a":"GCGVQDGF2V2QV33RMJLZI6MWRDAOJ5JHS4WUHGJGI36CJBXSWAXM67NQ","learner-b":"GC6U25BYKMAWNGPHJDVWMHVERTLSSIJ53CLS6KLOTU6ODWPN4LXDX2UO"}}
+{"label":"v2 settlement","pending":"dff1f65d559b38d6d780099a11551c95dbf6ad298bde7a96b50ec84f9746a3b8"}
+{"label":"v2 settlement","hash":"dff1f65d559b38d6d780099a11551c95dbf6ad298bde7a96b50ec84f9746a3b8","ledger":6540958,"fee":"3622043"}
+{"event":"v2 settlement","id":"7e37a8b9509d282b7dad2a8071cc475d5767873314aa20eb2a731971ea7d2af6","expiry":"1798732047"}
+{"label":"fund pool","pending":"b6ba1812d75a211c60e75c8044d3591317cafb85270e45181f1ba4e2021ba23d"}
+{"label":"fund pool","hash":"b6ba1812d75a211c60e75c8044d3591317cafb85270e45181f1ba4e2021ba23d","ledger":6540959,"fee":"17564"}
+{"label":"register club-a","pending":"618d1c74a0902aa8fab1fd52517899b8b6096c55c3704856c925537dfa9dc28e"}
+{"label":"register club-a","hash":"618d1c74a0902aa8fab1fd52517899b8b6096c55c3704856c925537dfa9dc28e","ledger":6540960,"fee":"3108958"}
+{"label":"approve club-a","pending":"af5f3f6ea7c293fd616bd36116bbe51177b5c7c80fc28a7d034f888c56eb0656"}
+{"label":"approve club-a","hash":"af5f3f6ea7c293fd616bd36116bbe51177b5c7c80fc28a7d034f888c56eb0656","ledger":6540961,"fee":"4572"}
+{"label":"register club-b","pending":"66e2299433cda71bf5cac85304e418c49105238961b64de2b3689f199c31b939"}
+{"label":"register club-b","hash":"66e2299433cda71bf5cac85304e418c49105238961b64de2b3689f199c31b939","ledger":6540962,"fee":"3108958"}
+{"label":"approve club-b","pending":"5f6791d9433257126d83c1dc9bb5214e3e67d80629391f3ee08427ce4209cc2e"}
+{"label":"approve club-b","hash":"5f6791d9433257126d83c1dc9bb5214e3e67d80629391f3ee08427ce4209cc2e","ledger":6540963,"fee":"4572"}
+{"label":"join learner-a","pending":"e2ba1f9f0db70cc2de47049bf527fc40c427befcb7c5e7ad76e06ab931b947d3"}
+{"label":"join learner-a","hash":"e2ba1f9f0db70cc2de47049bf527fc40c427befcb7c5e7ad76e06ab931b947d3","ledger":6540964,"fee":"1673901"}
+{"label":"duplicate request","simulationError":"HostError: Error(Contract, #4)"}
+{"label":"wrong admin","status":"FAILED","hash":"317158f961aad13258fb1727ca12af372c4ed8948b660bfdd602c88fe3e2fe4f","reason":"txFailed"}
+{"label":"reject pending","pending":"ee2942bb090f8afe73526b2ce52658600963f22d25c50b2054730d934657fbc3"}
+{"label":"reject pending","hash":"ee2942bb090f8afe73526b2ce52658600963f22d25c50b2054730d934657fbc3","ledger":6540966,"fee":"5097"}
+{"label":"removed request","simulationError":"HostError: Error(Contract, #3)"}
+{"label":"request again","pending":"f3e2f1c3cdc64b933618491b2922c80c1a1718f67cd83fc01e0e614d2518e98c"}
+{"label":"request again","hash":"f3e2f1c3cdc64b933618491b2922c80c1a1718f67cd83fc01e0e614d2518e98c","ledger":6540967,"fee":"1673901"}
+{"label":"approve learner-a","pending":"317619fcea34f282af8ffb3bde61cb45dec4767488af51c3a2ee3d4e9cc71c60"}
+{"label":"approve learner-a","hash":"317619fcea34f282af8ffb3bde61cb45dec4767488af51c3a2ee3d4e9cc71c60","ledger":6540968,"fee":"5230"}
+{"label":"join learner-b","pending":"ad700721148a57fd5d3cbdd3fbeb615f83bae7497106bd8834ee95ebc16f4ca0"}
+{"label":"join learner-b","hash":"ad700721148a57fd5d3cbdd3fbeb615f83bae7497106bd8834ee95ebc16f4ca0","ledger":6540969,"fee":"1673901"}
+{"label":"approve learner-b","pending":"1d2b0414a432956d258bd9117b035e856f5d3147b09cd90364d61fb36b6c8453"}
+{"label":"approve learner-b","hash":"1d2b0414a432956d258bd9117b035e856f5d3147b09cd90364d61fb36b6c8453","ledger":6540970,"fee":"5230"}
+{"communities":["09bcc3bb70f04638ba24e67855485c97c9d910873a0e66d25b5da1f74731ff43","f4ceb2e2fde8b5ce599f95f5d822b428257309cc6e79b150ceef7ae70db97241"]}
+{"label":"propose","pending":"b11247ec6e23ccdb933c8b7f523d62343a745b7846a2be1f052291fe431b61c7"}
+{"label":"propose","hash":"b11247ec6e23ccdb933c8b7f523d62343a745b7846a2be1f052291fe431b61c7","ledger":6540971,"fee":"4682774"}
+{"pair":"3b05d0346299180752c01b3a2807bf256cb14d8c2ecaa8065d18356cefe56f29","voucher":"3b05d0346299180752c01b3a2807bf256cb14d8c2ecaa8065d18356cefe56f29"}
+{"label":"unilateral redeem","simulationError":"HostError: Error(Contract, #10)"}
+{"label":"accept","pending":"54a676470a5aad3822e66899c80e04706cf13783245b9a7ef9aec863cb277803"}
+{"label":"accept","hash":"54a676470a5aad3822e66899c80e04706cf13783245b9a7ef9aec863cb277803","ledger":6540972,"fee":"9686"}
+{"label":"duplicate acceptance","simulationError":"HostError: Error(Contract, #10)"}
+{"label":"vendor redeem","pending":"d6abcabf2719ebc23bb5298c1bf224ab43bbd61fee4470ba199c1e9cd294254d"}
+{"label":"vendor redeem","hash":"d6abcabf2719ebc23bb5298c1bf224ab43bbd61fee4470ba199c1e9cd294254d","ledger":6540973,"fee":"10775"}
+{"vendorBefore":"100029967675","vendorAfter":"100039956900","fee":"10775","payout":"10000000"}
+{"label":"duplicate redeem","simulationError":"HostError: Error(Contract, #10)"}
+{"label":"v2 expiry","pending":"9561b1325d0e685fec06a5b7cacabc749ea46ab207ce0f61213384c250a1161f"}
+{"label":"v2 expiry","hash":"9561b1325d0e685fec06a5b7cacabc749ea46ab207ce0f61213384c250a1161f","ledger":6540975,"fee":"3622043"}
+{"event":"v2 expiry","id":"88e9e71407e8579f55a833195336d956100d8c860d3892a09f2db39a9c779b74","expiry":"1798728887"}
+{"label":"fund pool","pending":"48230b1683b63b1563c188727181eace8e5f671c62f812a63739fe7c8453806a"}
+{"label":"fund pool","hash":"48230b1683b63b1563c188727181eace8e5f671c62f812a63739fe7c8453806a","ledger":6540976,"fee":"8943"}
+{"label":"register club-a","pending":"38dce41f5c3004beba360813b8f40f1e4b6cb2c65a95f8932bd47ce56c5265a7"}
+{"label":"register club-a","hash":"38dce41f5c3004beba360813b8f40f1e4b6cb2c65a95f8932bd47ce56c5265a7","ledger":6540977,"fee":"3108958"}
+{"label":"approve club-a","pending":"46c88fe7d2bd893fa555fafb8ba2d61327bbee7641d9316e83addd48fc6212da"}
+{"label":"approve club-a","hash":"46c88fe7d2bd893fa555fafb8ba2d61327bbee7641d9316e83addd48fc6212da","ledger":6540978,"fee":"4572"}
+{"label":"register club-b","pending":"2b5cb467a7bd605d4341cacc5cf1dc7c906d8f597f136ecf0cae3de4b4d65c7d"}
+{"label":"register club-b","hash":"2b5cb467a7bd605d4341cacc5cf1dc7c906d8f597f136ecf0cae3de4b4d65c7d","ledger":6540979,"fee":"3108958"}
+{"label":"approve club-b","pending":"108b4804cd02af3d7e07f340048b5b6c07ebb5f063a39bc5a7879241fff3e29c"}
+{"label":"approve club-b","hash":"108b4804cd02af3d7e07f340048b5b6c07ebb5f063a39bc5a7879241fff3e29c","ledger":6540980,"fee":"4572"}
+{"label":"join learner-a","pending":"5e690c4b262d27eca7257ae9277ebe11474699422e5b923944c2d1e2bd5189c3"}
+{"label":"join learner-a","hash":"5e690c4b262d27eca7257ae9277ebe11474699422e5b923944c2d1e2bd5189c3","ledger":6540981,"fee":"1673901"}
+{"label":"approve learner-a","pending":"16850f8c992c2fad12e74febe2f4aa9747525b756cbf9888ed6882acf699af0d"}
+{"label":"approve learner-a","hash":"16850f8c992c2fad12e74febe2f4aa9747525b756cbf9888ed6882acf699af0d","ledger":6540982,"fee":"5230"}
+{"label":"join learner-b","pending":"3489458270c09aba43d339f8fadec5d20f0e74862429ece379b96be02880b7af"}
+{"label":"join learner-b","hash":"3489458270c09aba43d339f8fadec5d20f0e74862429ece379b96be02880b7af","ledger":6540983,"fee":"1673901"}
+{"label":"approve learner-b","pending":"88d09cba827b284ecb059cf2d964e14db2076fb778bf438cd4562c62349a406c"}
+{"label":"approve learner-b","hash":"88d09cba827b284ecb059cf2d964e14db2076fb778bf438cd4562c62349a406c","ledger":6540984,"fee":"5230"}
+{"communities":["1a9b7b72bab0e172e03b648012b5f418656eb8d77ae735dc2369cb734c67a807","0f05bd23ddfa9adc2213f7dfb6d3cd1d675efa64b7d29de900d539ffbabf75e4"]}
+{"label":"propose","pending":"f277870aa189c56b11f277b5b29c0a8c7e0d1779dc8d4756662e8bf77f146afd"}
+{"label":"propose","hash":"f277870aa189c56b11f277b5b29c0a8c7e0d1779dc8d4756662e8bf77f146afd","ledger":6540985,"fee":"4682774"}
+{"pair":"5961bd7594869d5a155916b10debd2c03f62e9dea877e322ee8013e2a22ac196","voucher":"5961bd7594869d5a155916b10debd2c03f62e9dea877e322ee8013e2a22ac196"}
+{"label":"unilateral redeem","simulationError":"HostError: Error(Contract, #10)"}
+{"label":"accept","pending":"8e1ca420be3c375de3fc178f7f90578ad41a7338c331d8eebfc9df6a32bd2489"}
+{"label":"accept","hash":"8e1ca420be3c375de3fc178f7f90578ad41a7338c331d8eebfc9df6a32bd2489","ledger":6540986,"fee":"9686"}
+{"label":"duplicate acceptance","simulationError":"HostError: Error(Contract, #10)"}
+{"label":"early reclaim","simulationError":"HostError: Error(Contract, #7)"}
+{"waitingForExpiry":"1798728887"}
+{"label":"expired redemption","simulationError":"HostError: Error(Contract, #6)"}
+{"label":"refund available and reserved","pending":"233228ee77e5098000a7635f043a11cc1ed93a0b3ba0076bf5d3d040b8f34bfa"}
+{"label":"refund available and reserved","hash":"233228ee77e5098000a7635f043a11cc1ed93a0b3ba0076bf5d3d040b8f34bfa","ledger":6541047,"fee":"8623"}
+{"label":"duplicate refund","simulationError":"HostError: Error(Contract, #10)"}
+{"sponsorBefore":"98886739529","sponsorAfter":"98916730906","fee":"8623","refund":"30000000","outcome":"PASS"}

@@ -1,0 +1,18 @@
+﻿{"label":"v2 negative","pending":"212e472f4e0ef0be35f73fd4af8bc772fcb7c5673d74015e0e7f0f59ca140f5a"}
+{"label":"v2 negative","hash":"212e472f4e0ef0be35f73fd4af8bc772fcb7c5673d74015e0e7f0f59ca140f5a","ledger":6541003,"fee":"3622043"}
+{"event":"v2 negative","id":"63a3f86572fe7cdf659c1e645bec313947d672a60eafc9a1cddc0724d7eed008","expiry":"1798729872"}
+{"label":"negative register","pending":"d51d8a61078ef440d53a357cdc059fb7824e98120cb9d2f5b1fbc3f70adcd99a"}
+{"label":"negative register","hash":"d51d8a61078ef440d53a357cdc059fb7824e98120cb9d2f5b1fbc3f70adcd99a","ledger":6541004,"fee":"3108958"}
+{"label":"negative community approval","pending":"35e2c1d115f8bc8f638fe598ff4d7e61428730c46245ef1f84add38d97031e11"}
+{"label":"negative community approval","hash":"35e2c1d115f8bc8f638fe598ff4d7e61428730c46245ef1f84add38d97031e11","ledger":6541005,"fee":"4572"}
+{"label":"negative join learner-a","pending":"cb2f07b1c1bbc3b1833b4ed33c1ef8b1a84929bbca05a4659ceb600099a27807"}
+{"label":"negative join learner-a","hash":"cb2f07b1c1bbc3b1833b4ed33c1ef8b1a84929bbca05a4659ceb600099a27807","ledger":6541006,"fee":"1673901"}
+{"label":"negative approve learner-a","pending":"37a3a825d7087788d3a27504e51056946cd86e5fc8f06e3b6e9ce538a5de4ba8"}
+{"label":"negative approve learner-a","hash":"37a3a825d7087788d3a27504e51056946cd86e5fc8f06e3b6e9ce538a5de4ba8","ledger":6541007,"fee":"5230"}
+{"label":"negative join learner-b","pending":"eefb14be29e43c41341f5a7cf6d834704a8f703967d1f54904a629a737d9eedc"}
+{"label":"negative join learner-b","hash":"eefb14be29e43c41341f5a7cf6d834704a8f703967d1f54904a629a737d9eedc","ledger":6541008,"fee":"1673901"}
+{"label":"negative approve learner-b","pending":"c6a38cb27ad4e4e887ce3cb7e78a726b6f7df2030b82fdc9ee1301c742860c8b"}
+{"label":"negative approve learner-b","hash":"c6a38cb27ad4e4e887ce3cb7e78a726b6f7df2030b82fdc9ee1301c742860c8b","ledger":6541009,"fee":"5230"}
+{"label":"same community","simulationError":"HostError: Error(Contract, #2)"}
+{"label":"repeat membership","simulationError":"HostError: Error(Contract, #4)"}
+{"negativeEvent":"63a3f86572fe7cdf659c1e645bec313947d672a60eafc9a1cddc0724d7eed008","outcome":"PASS"}
