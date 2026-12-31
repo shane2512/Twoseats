@@ -52,4 +52,8 @@ Use an existing directory for the SQLite path. The database binds itself to the 
 
 The configured origin must match the actual browser origin exactly. Set the public origin to HTTPS for deployment and use durable, access-controlled storage. Mobile WalletConnect requires `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`, an allowlisted HTTPS origin and a real phone test. Public release remains unconfigured.
 
+Choose **Connect wallet** on any page, then **Browser wallet** for Varial or **Mobile wallet** for WalletConnect. Use Stellar Testnet. If an action opened the chooser, retry that action after connecting. The directory, community lists and receipt links use bounded recent ledger history. A missing listing or link can result from the history window. Keep direct event, invitation and voucher links.
+
+For browser regression tests, start the production build with `npm.cmd --prefix app run start -- --hostname 127.0.0.1 --port 3000`. Run `node app/tests/landing.mjs` and `node app/tests/screens.mjs` from the repository root with Chrome installed. The latter reads public Testnet records from the documented walkthrough and requires those records to remain available. Neither script approves a signature. Use `--capture` to refresh the screenshots.
+
 Checks include `npm.cmd --prefix app run test:unit`, `npm.cmd --prefix app run lint`, `npm.cmd --prefix app run typecheck`, and `npm.cmd --prefix app run build`. The live contract and browser evidence, remaining gates, and transaction links are in [BUILD_REPORT.md](BUILD_REPORT.md).

@@ -26,3 +26,7 @@ The unverified row describes the initial audit. Since then a separate v2 contrac
 ## Landing review checkpoint
 
 The later six-wallet walkthrough on one laptop reached redemption and Shane confirmed the receipt survived refresh. See [BUILD_REPORT.md](BUILD_REPORT.md) for the event, pair, voucher, payout and open application checks. Only the v2 landing route has been redesigned. It reuses the existing wallet panel and links to discovery, ID lookup, creation and Help. Contract code, deployed instances, escrow, databases, wallet signing and separate role screens are unchanged. No transaction was submitted during the landing review.
+
+## December 31 · Remaining screens
+
+Shane approved the remaining design work. All 17 routes now share the landing design and a single wallet chooser. Event discovery runs on request. The recent-record queries cover three adjacent ledger ranges to recover prior-day entries. The v1 and v2 contracts, storage, Testnet deployment, signature checks and role-specific routes are preserved. No new chain write or data migration was performed. See [design notes](DESIGN_NOTES.md) for screen captures and [the build report](BUILD_REPORT.md) for retest scope.

@@ -9,7 +9,7 @@
 | 2 Testnet proof | PASS, CLI six-role flow and browser event signature verified |
 | 3 Functional frontend | PARTIAL, six-wallet laptop redemption verified, app reclaim and rejection checks deferred |
 | 4 Security and accessibility | PARTIAL, device and full browser verification pending |
-| 5 Inspiration redesign | PARTIAL, recording received and landing route only, awaiting Shane's review |
+| 5 Inspiration redesign | PARTIAL, all 17 routes styled and checked in Chrome, signed and physical-device regression pending |
 | 6 Public release | NOT STARTED |
 | 7 Final audit | NOT STARTED |
 
@@ -197,4 +197,30 @@ Commit `04eed06` refined the fade, poster spacing and tab icon. Commit `bac083b`
 
 The landing checks cover overflow, heading placement and reduced motion at 1280×800, 360×800, 768×900, 844×390 and 320×640. At 1280 and 360 px they also check the menu links, Escape and focus return, wallet panel, pause/resume, rolling letters, all three steps, gray transition, gallery, final links and return to top. A separate check loaded the static reading order with JavaScript off. Desktop and narrow captures were reviewed visually.
 
-**Next action** — Shane reviews the landing scroll on the local preview and explicitly approves moving to other screens or supplies adjustments. The recording alone cannot establish precise input speed or easing. A physical phone, cross-browser accessibility, fresh signed transaction flows after redesign and public HTTPS are NOT VERIFIED. No wallet authorization, new chain operation, push or public deployment occurred in this pass.
+Shane approved extending the landing design to other screens on December 31. The recording alone cannot establish precise input speed or easing.
+
+### December 31 · Shared wallet and all screens
+
+The local production preview is at [TwoSeats](http://127.0.0.1:3000/). The event directory also returned HTTP 200. All 17 routes keep their separate workflows. The landing layout informed the new header, art, type, actions and motion. One Connect wallet button opens the browser and mobile choices. A disconnected action opens that dialog and requires a retry after connection.
+
+| Local commit | Scope |
+| --- | --- |
+| `53f9642` | Seven original views at two widths |
+| `16c74bc` | Shared wallet dialog, navigation, visuals and invalid-link handling |
+| `9433934` | Live discovery, direct actions, event setup and financial reviews |
+| `be6762a` | Communities, membership, opt-in, matching, invitations, voucher, vendor, receipt and Help |
+| `a3c18a6` | Prior-day discovery and extension detection |
+| `f8a37c8` | Mobile action order, approved communities and browser checks |
+| `7efe697` | Community toggle regression and [review screenshots](DESIGN_NOTES.md) |
+
+The first production run timed out waiting for Varial in Chrome without an extension. The app now reads a selected provider only after a connection choice, and the chooser reports an unavailable extension. The previous event was beyond the first 10,000 ledgers. Three bounded ranges recovered its listing, both approved communities and both receipt links. The community toggle test initially reused the opening label after expansion. The corrected test closes it by its new label and checks the collapsed state.
+
+| Command | Result |
+| --- | --- |
+| `npm.cmd --prefix app run lint`, `npm.cmd --prefix app run typecheck`, `npm.cmd --prefix app run test:unit`, `npm.cmd --prefix app run build` | PASS including disconnected chooser checks and dynamic event discovery |
+| `node app/tests/landing.mjs --capture` | PASS at five viewport sizes, reduced motion, static fallback, navigation and dialog focus |
+| `node app/tests/screens.mjs --capture` | PASS for 16 further routes at widths 1280, 360 and 320, with reduced motion. Checked listing controls, ID input and errors, community lookup, browser extension absence, HTTP mobile restriction, wallet choice from a disconnected action, accepted invitation, redeemed state, absence of repeat redemption, receipt reload and invalid event route. No recorded Chrome errors. |
+
+Read-only Testnet regression used event `67383e8376ebe84cb10ca1af4a59f4436d4bf94a208f72aaa981f18e51bd9924` and pair/voucher `cc4e0238ec2cae975907146688843b9c2fbed79b2b2d12a708bac5186b1904be`. The receipt still showed Redeemed and linked to [acceptance](https://stellar.expert/explorer/testnet/tx/1fa5a87f5d7e19976da54dcc22f839a502753b781ed8c47f4d78e83128ea7158) and [vendor redemption](https://stellar.expert/explorer/testnet/tx/92e6cb000da38cb8a10c55de1a9a1eaba339d6bebaf71cd328a20990c9c60939). The original payout and fee evidence above remains historical. No new transfer or wallet signature occurred.
+
+**NOT VERIFIED** — New six-role signatures, rejection and expiry reclaim through the redesigned app, physical phone, assistive technology walkthrough, independent networks and public HTTPS. When available, use Connect wallet in a Varial-enabled Testnet browser and repeat the six-role flow with a new event plus a separate funded expiry test. Public release requires separate approval, an HTTPS origin with persistent storage, a matching Reown allowlist and a real phone for the mobile signature. No repository push or deployment was performed.
