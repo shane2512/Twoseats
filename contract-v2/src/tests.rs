@@ -20,7 +20,7 @@ struct Fixture {
 }
 impl Fixture {
     fn new() -> Self {
-        Self::make(false)
+        Self::make(std::env::var_os("TWOSEATS_TEST_COMPILED").is_some())
     }
     fn make(wasm: bool) -> Self {
         let env = Env::default();
@@ -507,10 +507,102 @@ fn checked_sum_and_proposal_cutoff_are_enforced() {
     let c = f.client();
     f.onboard();
     c.fund_event(&f.event, &10_000_000);
+    assert_eq!(
+        c.try_fund_event(&f.event, &i128::from(i64::MAX)),
+        Err(Ok(Error::Overflow))
+    );
     let id = c.propose_pair(&f.event, &f.alice, &f.bob, &1, &150);
     f.env.ledger().set_timestamp(150);
     assert_eq!(c.try_accept_pair(&f.event, &id), Err(Ok(Error::State)));
     assert_eq!(c.read_event(&f.event).available, 10_000_000);
+}
+
+#[test]
+fn unauthorized_accept_and_reclaim_leave_consent_and_escrow_intact() {
+    use soroban_sdk::testutils::{MockAuth, MockAuthInvoke};
+    let f = Fixture::new();
+    let c = f.client();
+    f.onboard();
+    c.fund_event(&f.event, &20_000_000);
+    let id = c.propose_pair(&f.event, &f.alice, &f.bob, &1, &180);
+    let accept = MockAuthInvoke {
+        contract: &f.contract,
+        fn_name: "accept_pair",
+        args: (&f.event, &id).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    f.env.set_auths(&[]);
+    assert!(
+        c.mock_auths(&[MockAuth {
+            address: &f.alice,
+            invoke: &accept,
+        }])
+        .try_accept_pair(&f.event, &id)
+        .is_err()
+    );
+    assert!(!c.read_member(&f.event, &f.bob).used);
+    assert!(!c.read_member(&f.event, &f.alice).used);
+    assert_eq!(c.read_event(&f.event).reserved, 0);
+    c.mock_auths(&[MockAuth {
+        address: &f.bob,
+        invoke: &accept,
+    }])
+    .accept_pair(&f.event, &id);
+    f.env.ledger().set_timestamp(200);
+    let refund = MockAuthInvoke {
+        contract: &f.contract,
+        fn_name: "reclaim",
+        args: (&f.event,).into_val(&f.env),
+        sub_invokes: &[],
+    };
+    assert!(
+        c.mock_auths(&[MockAuth {
+            address: &f.vendor,
+            invoke: &refund,
+        }])
+        .try_reclaim(&f.event)
+        .is_err()
+    );
+    let e = c.read_event(&f.event);
+    assert_eq!(
+        (e.available, e.reserved, e.refunded),
+        (10_000_000, 10_000_000, 0)
+    );
+    assert!(!e.closed);
+    c.mock_auths(&[MockAuth {
+        address: &f.organizer,
+        invoke: &refund,
+    }])
+    .reclaim(&f.event);
+    assert_eq!(c.read_event(&f.event).refunded, 20_000_000);
+}
+
+#[test]
+fn failed_refund_preserves_reservations_and_unsolicited_xlm_is_not_funding() {
+    let f = Fixture::new();
+    let c = f.client();
+    f.onboard();
+    let xlm = token::Client::new(&f.env, &f.asset);
+    c.fund_event(&f.event, &20_000_000);
+    let pair = c.propose_pair(&f.event, &f.alice, &f.bob, &1, &180);
+    c.accept_pair(&f.event, &pair);
+    f.env.ledger().set_timestamp(200);
+    // Isolated host fixture: force a transfer failure by removing one stroop.
+    xlm.transfer(&f.contract, &f.organizer, &1);
+    assert!(c.try_reclaim(&f.event).is_err());
+    let e = c.read_event(&f.event);
+    assert!(!e.closed);
+    assert_eq!(
+        (e.available, e.reserved, e.refunded),
+        (10_000_000, 10_000_000, 0)
+    );
+    xlm.transfer(&f.organizer, &f.contract, &2);
+    c.reclaim(&f.event);
+    let closed = c.read_event(&f.event);
+    assert_eq!(closed.funded, closed.paid + closed.refunded);
+    assert_eq!(closed.refunded, 20_000_000);
+    assert_eq!(xlm.balance(&f.contract), 1);
+    assert_eq!(c.try_reclaim(&f.event), Err(Ok(Error::State)));
 }
 
 #[test]

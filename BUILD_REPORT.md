@@ -11,7 +11,7 @@
 | 4 Security and accessibility | PARTIAL, device and full browser verification pending |
 | 5 Inspiration redesign | PARTIAL, all 17 routes styled and checked in Chrome, signed and physical-device regression pending |
 | 6 Public release | [PARTIAL](#phase-6-public-testnet-release), [live site](https://twoseats-shane2512.vercel.app) and six signed sessions verified. Public transactions and physical phone pending |
-| 7 Final audit | NOT STARTED |
+| 7 Final audit | IN PROGRESS, demo and submission work excluded by Shane |
 
 The table below records the prior v1 project state at its earlier checkpoint.
 
