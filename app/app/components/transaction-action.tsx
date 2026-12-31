@@ -52,7 +52,9 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
   }, [storageKey, onConfirmed]);
 
   async function reviewTransaction() {
+    if(localStorage.getItem(storageKey)){setMessage("A transaction is pending. Refresh to check status.");return;}
     setBusy(true);
+    setMessage("Checking the wallet and simulating on Stellar Testnet…");
     try {
       const account = await walletAccess();
       await verifyV2Deployment();
@@ -68,7 +70,7 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
   }
 
   async function submit() {
-    if (!review) return;
+    if (!review || review.summary!==summary || localStorage.getItem(storageKey)) return;
     setBusy(true);
     try {
       setMessage("Review the transaction in your wallet.");
@@ -87,10 +89,19 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
     finally { setBusy(false); }
   }
 
-  return <section>
-    {!review && <button disabled={busy || !!hash} onClick={()=>void reviewTransaction()}>{label}</button>}
-    {review && !hash && <div><p>{review.summary}</p><p>Account: {review.account}</p><p>Network: Stellar Testnet</p><p>Maximum fee: {review.fee} stroops</p><button disabled={busy} onClick={()=>void submit()}>Sign and submit</button>{" "}<button disabled={busy} onClick={()=>{setReview(undefined);setMessage("Review cancelled. Nothing was submitted.");}}>Cancel review</button></div>}
+  const changed=review && review.summary!==summary;
+  return <section className="transaction">
+    {!review && !hash && <button disabled={busy} onClick={()=>void reviewTransaction()}>{busy?"Preparing…":label}</button>}
+    {review && !hash && <div className="review stack">
+      <h3>Review before signing</h3><p>{review.summary}</p>
+      <dl><dt>Account</dt><dd className="address">{review.account}</dd><dt>Network</dt><dd>Stellar Testnet</dd>
+        <dt>Maximum fee</dt><dd>{review.fee} stroops</dd></dl>
+      {changed && <p role="alert">Details changed. Cancel this review and prepare a new one.</p>}
+      <div className="actions"><button disabled={busy || !!changed} onClick={()=>void submit()}>Sign and submit</button>
+      <button className="quiet" disabled={busy} onClick={()=>{setReview(undefined);setMessage("Review cancelled. Nothing was submitted.");}}>Cancel review</button></div>
+    </div>}
     <p role="status">{message}</p>
-    {hash && <a href={"https://stellar.expert/explorer/testnet/tx/" + hash}>View transaction</a>}
+    {hash && <div className="actions"><a href={"https://stellar.expert/explorer/testnet/tx/" + hash}>View transaction</a>
+      {!busy && <button className="quiet" onClick={()=>location.reload()}>Recheck status</button>}</div>}
   </section>;
 }

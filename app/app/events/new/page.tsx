@@ -1,5 +1,6 @@
 "use client";
 
+import {Screen,Action} from "../../components/screen";
 import { useEffect, useState } from "react";
 import { StrKey, Transaction, TransactionBuilder, scValToNative } from "@stellar/stellar-sdk";
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
@@ -76,7 +77,7 @@ export default function NewEvent() {
   }, []);
   async function prepare() {
     setBusy(true);
-    setStatus("");
+    setStatus("Checking details. Review the wallet sign-in message to save public information.");
     setReview(undefined);
     try {
       if (!StrKey.isValidContract(contractId)) throw new Error("The Testnet contract is not configured.");
@@ -136,17 +137,28 @@ export default function NewEvent() {
     } finally { setBusy(false); }
   }
 
-  return <main><h1>Create an event</h1><p>These details are public. Keep contact and meeting information private.</p><p>First sign in with your wallet to save the details. You can review the fee before signing the event transaction.</p>
-    <form onSubmit={event => {event.preventDefault(); void prepare();}}>
-      <label htmlFor="title">Event name</label><input id="title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={100} required disabled={busy || !!hash || !!review} />
-      <label htmlFor="description">Description</label><textarea id="description" value={description} onChange={e=>setDescription(e.target.value)} maxLength={500} required disabled={busy || !!hash || !!review} />
-      <label htmlFor="start">Starts in your local time</label><input id="start" type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required disabled={busy || !!hash || !!review} />
-      <label htmlFor="end">Ends in your local time</label><input id="end" type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required disabled={busy || !!hash || !!review} />
-      <label htmlFor="vendor">Vendor Stellar wallet</label><input id="vendor" value={vendor} onChange={e=>setVendor(e.target.value)} required disabled={busy || !!hash || !!review} />
-      <label htmlFor="price">Price per voucher in test XLM</label><input id="price" inputMode="decimal" value={price} onChange={e=>setPrice(e.target.value)} required disabled={busy || !!hash || !!review} />
-      <button disabled={busy || !!hash || !!review} type="submit">Connect wallet and review</button>
-    </form>
-    {review && !hash && <section aria-label="Review event"><h2>Review before signing</h2>
+  return <Screen title="Create an event" label="Organizer · 01 / 03" back={["/events","Events"]} art={1}
+    lead="Choose what two attendees can share. You’ll fund the event separately.">
+    <div className="split">
+    <section className="panel stack">
+    <h2>Event details</h2>
+    <p>These details will be public. Leave out private contact information.</p>
+    <form className="fields" onSubmit={event => {event.preventDefault(); void prepare();}}>
+      <label htmlFor="title">Event name</label><input id="title" placeholder="Event name" value={title} onChange={e=>setTitle(e.target.value)} maxLength={100} required disabled={busy || !!hash || !!review} />
+      <label htmlFor="description">Description</label><textarea id="description" placeholder="What will people share at the event?" value={description} onChange={e=>setDescription(e.target.value)} maxLength={500} required disabled={busy || !!hash || !!review} />
+      <div className="dates"><label htmlFor="start">Starts in your local time<input id="start" type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required disabled={busy || !!hash || !!review} /></label>
+      <label htmlFor="end">Ends in your local time<input id="end" type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required disabled={busy || !!hash || !!review} /></label></div>
+      <label htmlFor="vendor">Vendor Stellar wallet</label><input id="vendor" placeholder="Public address starting with G" value={vendor} onChange={e=>setVendor(e.target.value)} required disabled={busy || !!hash || !!review} />
+      <label htmlFor="price">Price per voucher in test XLM</label><input id="price" placeholder="Amount for both attendees" inputMode="decimal" value={price} onChange={e=>setPrice(e.target.value)} required disabled={busy || !!hash || !!review} />
+      <p>Sign in to save the details, then review the network fee before creating the event.</p>
+      {!review && !hash && <button disabled={busy} type="submit">{busy?"Checking…":"Review event"}</button>}
+    </form></section>
+    <aside className="panel stack" aria-live="polite">
+    {!review && !hash && <><span className="tag">Before you sign</span><h2>One voucher for two</h2>
+      <p>Set the combined price in test XLM. The vendor and price are fixed once you create the event.</p>
+      <dl><dt>Network</dt><dd>Stellar Testnet</dd><dt>Funding now</dt><dd>0 test XLM</dd><dt>Next step</dt><dd>Fund the event</dd></dl>
+      <a href="/help#organizer">Organizer guide</a></>}
+    {review && !hash && <section tabIndex={-1} ref={el=>{if(el && !busy && document.activeElement===document.body) el.focus();}} className="stack" aria-label="Review event"><h2>Review before signing</h2>
       <p>Event: {review.title}</p><p>Description: {review.description}</p>
       <p>Network: Stellar Testnet. Organizer: {review.organizer}</p><p>Vendor: {review.vendor}</p>
       <p>Voucher price: {review.price} test XLM. Funding now: 0 XLM.</p><p>Maximum fee: {review.fee} stroops.</p>
@@ -156,6 +168,8 @@ export default function NewEvent() {
     </section>}
     <p role="status">{status}</p>
     {hash && <p><a href={"https://stellar.expert/explorer/testnet/tx/"+hash}>View transaction</a></p>}
-    {link && <div className="actions"><a href={link}>Open your event</a><a className="button" href={link + "/fund"}>Fund your event</a></div>}
-  </main>;
+    {link && <div className="actions"><Action href={link+"/fund"}>Fund your event</Action><Action quiet href={link}>Open your event</Action></div>}
+    {hash && !link && !busy && <button className="quiet" onClick={()=>location.reload()}>Recheck status</button>}
+    </aside></div>
+  </Screen>;
 }

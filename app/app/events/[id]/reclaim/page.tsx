@@ -1,5 +1,6 @@
 "use client";
 
+import {Screen,Action} from "../../../components/screen";
 import { use, useCallback, useEffect, useState } from "react";
 import { Server } from "@stellar/stellar-sdk/rpc";
 import { TESTNET_RPC } from "../../../../lib/stellar/client";
@@ -14,22 +15,39 @@ export default function Reclaim({params}: {params:Promise<{id:string}>}) {
   const [error,setError]=useState("");
   const refresh=useCallback(async()=>{
     const [tx,latest]=await Promise.all([client().read_event({event_id:eventId(id)}),new Server(TESTNET_RPC,{timeout:10000}).getLatestLedger()]);
-    setEvent(tx.result.unwrap()); setLedgerTime(BigInt(latest.closeTime));
+    setEvent(tx.result.unwrap()); setError(""); setLedgerTime(BigInt(latest.closeTime));
   },[id]);
   useEffect(()=>{void refresh().catch(()=>setError("Could not load this event."));},[refresh]);
-  return <main><h1>Reclaim unused sponsorship</h1>
-    {event && <><p>Organizer and refund recipient: {event.organizer}</p>
-      <p>Available: {displayXlm(event.available)}. Reserved: {displayXlm(event.reserved)}.</p>
-      <p>After {new Date(Number(event.expires_at)*1000).toUTCString()}, all unredeemed vouchers expire and the organizer can reclaim both amounts.</p>
+  const base="/events/"+id;
+  
+  return <Screen title="Reclaim sponsorship" label="Organizer" back={[base+"/manage","Dashboard"]} art={2}
+    lead="Once the event ends, unused and reserved funds can return only to the organizer.">
+    <div className="split">
+      <section className="panel stack">
+        {!event && !error && <p role="status">Reading Stellar Testnet…</p>}
+        {event && <>
+        <h2>Unused funds</h2>
+        <div className="figure">{displayXlm(event.available+event.reserved)}</div>
+        <p>All unredeemed vouchers expire at {new Date(Number(event.expires_at)*1000).toUTCString()}.</p>
       {event.closed ? <p>This event is closed. Refunded: {displayXlm(event.refunded)}.</p> : ledgerTime === undefined || ledgerTime < event.expires_at ? <p>Reclaim becomes available at the event cutoff.</p> :
-      <TransactionAction label="Connect wallet and review" storageKey={"reclaim:"+id}
+      <TransactionAction label={event.available+event.reserved>0n?"Review refund":"Review event closure"} storageKey={"reclaim:"+id}
         summary={"Return " + displayXlm(event.available + event.reserved) + " to " + event.organizer + "."} onConfirmed={refresh}
         prepare={async account=>{
           if(account!==event.organizer) throw new Error("Connect the organizer wallet.");
           return client(account).reclaim({event_id:eventId(id)},{timeoutInSeconds:600});
         }}/>}
-    </>}
-    <p><button onClick={()=>void refresh().catch(()=>setError("Could not refresh from Testnet."))}>Refresh status</button></p>
-    {error && <p role="alert">{error}</p>}
-  </main>;
+
+        </>}
+        {error && <p role="alert">{error}</p>}
+        <button className="quiet" onClick={()=>void refresh().catch(()=>setError("Could not refresh from Testnet."))}>Refresh status</button>
+      </section>
+      <aside className="panel stack"><h2>Event escrow</h2>
+        {event && <dl><dt>Recipient</dt><dd className="address">{event.organizer}</dd>
+          <dt>Vendor</dt><dd className="address">{event.vendor}</dd>
+          <dt>Available</dt><dd>{displayXlm(event.available)}</dd><dt>Reserved</dt><dd>{displayXlm(event.reserved)}</dd></dl>}
+        <Action quiet href={base}>View event</Action>
+        
+      </aside>
+    </div>
+  </Screen>;
 }

@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+import {Screen,Action} from "../components/screen";
+import Directory, {type Listing} from "./directory";
 import { nativeToScVal, scValToNative } from "@stellar/stellar-sdk";
 import { Server } from "@stellar/stellar-sdk/rpc";
 import { Client } from "../../lib/stellar/v2/client";
@@ -7,9 +8,11 @@ import { displayXlm } from "../../lib/stellar/v2-client";
 import { services } from "../../lib/server/services";
 import EventLookup from "./event-lookup";
 
+export const dynamic="force-dynamic";
+
 export default async function Events() {
   const contractId=process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID;
-  let cards: {id:string;title:string;price:string;status:string;close:string;seats:string}[]=[];
+  let cards:Listing[]=[];
   let unavailable=false;
   try {
     if(!contractId) throw new Error("Contract not configured");
@@ -22,20 +25,25 @@ export default async function Events() {
     const unique=[...new Set(events.events.map(event=>Buffer.from(scValToNative(event.topic[1]) as Uint8Array).toString("hex")))].slice(-20).reverse();
     cards=await Promise.all(unique.map(async id=>{
       const event=(await client.read_event({event_id:Buffer.from(id,"hex")})).result.unwrap();
-      let title="Event details unavailable";
+      let title="Event "+id.slice(0,8)+"…";
       try {
         const metadata=await services().metadata.get(Buffer.from(event.terms).toString("hex"));
         if(metadata?.kind==="event" && metadata.opensAt===event.opens_at.toString() && metadata.expiresAt===event.expires_at.toString()) title=metadata.title;
       } catch { /* On-chain discovery remains available when metadata storage is offline. */ }
       const now=BigInt(latest.closeTime);
-      return {id,title,price:displayXlm(event.price),seats:(event.available/event.price).toString(),status:event.closed || now>=event.expires_at?"Closed":now<event.opens_at?"Upcoming":"Open",close:new Date(Number(event.expires_at)*1000).toUTCString()};
+      return {id,title,start:new Date(Number(event.opens_at)*1000).toUTCString(),price:displayXlm(event.price),seats:(event.available/event.price).toString(),status:event.closed || now>=event.expires_at?"Closed":now<event.opens_at?"Upcoming":"Open",close:new Date(Number(event.expires_at)*1000).toUTCString()};
     }));
   } catch {unavailable=true;}
-  return <main><h1>Find your event</h1><p>Browse recent Testnet events or open an event by its shared ID.</p>
-    {unavailable?<p>Recent events are unavailable. You can still try an event ID.</p>:
-      cards.length?<ul>{cards.map(card=><li key={card.id}><h2><Link href={"/events/"+card.id}>{card.title}</Link></h2><p>{card.status} · {card.price} per voucher</p><p>Available vouchers: {card.seats}. Ends {card.close}</p></li>)}</ul>:
-      <p>No recent events were found.</p>}
-    <p>Recent listings cover a limited ledger window. Older events can be opened by ID.</p>
-    <EventLookup />
-  </main>;
+  return <Screen title="Find your event" label="Event directory" lead="Choose an event or use the ID your organizer shared. You can look around without connecting a wallet.">
+    <div className="split">
+      <Directory listings={cards} unavailable={unavailable}/>
+      <aside className="stack">
+        <EventLookup/>
+        <section className="panel stack">
+          <h2>Hosting an event?</h2><p>Bring two communities together with a sponsored experience.</p>
+          <Action quiet href="/events/new">Create event</Action>
+        </section>
+      </aside>
+    </div>
+  </Screen>;
 }
