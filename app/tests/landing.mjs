@@ -35,8 +35,8 @@ try {
       await page.keyboard.press("Escape");
       assert.equal(await dialog.isVisible(),false);
       assert.equal(await page.evaluate(()=>document.activeElement.title),"Menu");
-      await page.getByRole("button",{name:"Wallet"}).click();
-      await dialog.getByText("Connect browser wallet").waitFor();
+      await page.getByRole("button",{name:"Connect wallet"}).click();
+      await dialog.getByText("Browser wallet").waitFor();
       await page.keyboard.press("Escape");
       await page.getByRole("button",{name:"Pause motion"}).click();
       await visible(".chapter");

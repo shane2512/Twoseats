@@ -88,8 +88,10 @@ export async function walletState(): Promise<{address:string;network:string}> {
 }
 
 export async function walletAccess(): Promise<string> {
-  if(sessionStorage.getItem(modeKey)==="mobile") return mobileAccount(await mobileProvider());
-  return connectDesktop();
+  const state=await walletState().catch(()=>undefined);
+  if (state?.address && state.network==="Testnet") return state.address;
+  window.dispatchEvent(new Event("twoseats-connect"));
+  throw new Error(state?.address ? "Switch to Stellar Testnet and try again." : "Connect a wallet, then try this action again.");
 }
 
 export async function walletSignMessage(message:string, account:string): Promise<string> {

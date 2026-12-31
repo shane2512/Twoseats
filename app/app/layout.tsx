@@ -1,12 +1,17 @@
-import type { ReactNode } from "react";
-import Link from "next/link";
-import WalletBadge from "./components/wallet-badge";
+import type {ReactNode} from "react";
+import "@fontsource-variable/dm-sans";
+import WalletProvider from "./components/wallet-badge";
+import Navigation from "./components/navigation";
 import "./style.css";
 
-export default function Layout({ children }: { children: ReactNode }) {
+export const metadata={title:"TwoSeats | Stellar Testnet",icons:{icon:"/twoseats.svg"}};
+
+export default function Layout({children}:{children:ReactNode}){
   return <html lang="en"><body>
-    <header><Link className="brand" href="/">TwoSeats</Link><nav aria-label="Main navigation"><Link href="/events">Find an event</Link><Link href="/help">Help</Link></nav><span className="network">Stellar Testnet</span><WalletBadge /></header>
-    {children}
-    <footer>Testnet XLM has no real cash value. Connections are always voluntary.</footer>
+    <WalletProvider>
+      <Navigation/>
+      {children}
+      <footer><a href="/">TwoSeats</a><span>Stellar Testnet · Test XLM has no cash value.</span><a href="/help">Help & privacy</a></footer>
+    </WalletProvider>
   </body></html>;
 }

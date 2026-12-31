@@ -1,10 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
 import { cancelMobileConnection, connectDesktop, connectMobile, disconnectWallet, walletState } from "../../lib/stellar/wallet";
 
-export default function WalletBadge() {
+const Wallet = createContext({address:"",network:"",open:()=>{}});
+export const useWallet = ()=>useContext(Wallet);
+
+export function WalletButton(){
+  const {address,network,open}=useWallet();
+  return <button type="button" className="connect" aria-haspopup="dialog" onClick={open}>
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v13a3 3 0 0 0 3 3h14V7M21 11h-5a3 3 0 0 0 0 6h5z"/>
+    </svg>
+    {network==="Wrong network"?"Wrong network":address?address.slice(0,5)+"…"+address.slice(-4):"Connect wallet"}
+  </button>;
+}
+
+export default function WalletProvider({children}:{children:ReactNode}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  function open(){dialog.current?.showModal();}
   const [address,setAddress]=useState("");
   const [network,setNetwork]=useState("");
   const [message,setMessage]=useState("");
@@ -17,20 +32,25 @@ export default function WalletBadge() {
   }
   useEffect(()=>{
     void refresh().catch(()=>{});
+    window.addEventListener("twoseats-connect",open);
     const update=()=>void refresh().catch(()=>{setAddress("");setNetwork("");});
     window.addEventListener("focus",update);
     window.addEventListener("twoseats-wallet-changed",update);
-    return ()=>{window.removeEventListener("focus",update);window.removeEventListener("twoseats-wallet-changed",update);};
+    return ()=>{window.removeEventListener("twoseats-connect",open);window.removeEventListener("focus",update);window.removeEventListener("twoseats-wallet-changed",update);};
   },[]);
   useEffect(()=>{
     if(!uri){setQr("");return;}
-    void QRCode.toDataURL(uri,{width:240,margin:2}).then(setQr).catch(()=>setMessage("QR unavailable. Copy the connection link instead."));
+    let current=true;
+    void QRCode.toDataURL(uri,{width:240,margin:2}).then(data=>{if(current)setQr(data);})
+      .catch(()=>{if(current)setMessage("QR unavailable. Copy the connection link instead.");});
+    return ()=>{current=false;};
   },[uri]);
   async function connect(mobile:boolean) {
     setBusy(true);
+    setMessage(mobile?"Opening WalletConnect…":"Check your Varial extension…");
     try {
       if(mobile) await connectMobile(setUri); else await connectDesktop();
-      await refresh(); setMessage("");
+      await refresh(); setMessage(""); dialog.current?.close();
     } catch(error){setMessage(error instanceof Error?error.message:"Could not connect wallet.");}
     finally {setBusy(false);setUri("");}
   }
@@ -44,14 +64,24 @@ export default function WalletBadge() {
     } catch(error){setMessage(error instanceof Error?error.message:"Could not disconnect wallet.");}
     finally {setBusy(false);}
   }
-  return <div className="wallet">
-    {address ? <><span>{network}: {address.slice(0,6)}...{address.slice(-4)}</span> <button disabled={busy} onClick={()=>void disconnect()}>Disconnect</button></> :
-      <><button disabled={busy} onClick={()=>void connect(false)}>Connect browser wallet</button>{" "}<button disabled={busy} onClick={()=>void connect(true)}>Connect mobile wallet</button></>}
+  return <Wallet.Provider value={{address,network,open}}>
+    {children}
+    <dialog className="wallet" aria-labelledby="wallet-title" ref={dialog} data-lenis-prevent=""
+      onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close();}}
+      onClose={()=>{if(uri)void cancelMobileConnection().catch(()=>setMessage("Could not cancel the connection."));}}>
+    <div>
+    <button className="round" type="button" aria-label="Close wallet options" onClick={()=>dialog.current?.close()}>×</button>
+    <span className="kicker">Stellar Testnet</span>
+    <h2 id="wallet-title">{address?"Your wallet":"Connect wallet"}</h2>
+    {!address && <p>Choose how to connect. You’ll review each transaction separately.</p>}
+    {address ? <><p>{network==="Wrong network"?"Switch to Testnet in your wallet before continuing.":"Connected on Testnet"}</p><p className="address">{address}</p> <button disabled={busy} onClick={()=>void disconnect()}>Disconnect</button></> :
+      <><button disabled={busy} onClick={()=>void connect(false)}><strong>Browser wallet</strong><small>Varial extension</small></button>{" "}<button disabled={busy} onClick={()=>void connect(true)}><strong>Mobile wallet</strong><small>WalletConnect · QR or link</small></button></>}
     {uri && <section aria-label="Connect mobile wallet">
       <p>Scan this code in Varial, or copy the connection link into the wallet app. Approve only the Testnet connection.</p>
       {qr && <img src={qr} width="240" height="240" alt="WalletConnect pairing code" />}
       <button onClick={()=>void cancelMobileConnection().catch(()=>setMessage("Could not cancel the connection."))}>Cancel connection</button>{" "}<button onClick={()=>void navigator.clipboard.writeText(uri).then(()=>setMessage("Connection link copied.")).catch(()=>setMessage("Could not copy the connection link."))}>Copy connection link</button>
     </section>}
     {message && <span role="status">{message}</span>}
-  </div>;
+    </div></dialog>
+  </Wallet.Provider>;
 }

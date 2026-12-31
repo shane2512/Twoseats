@@ -27,6 +27,9 @@ body:has(> .ts-home) > :is(header,footer) { display:none }
     display:grid; place-items:center; background:#151515ad; width:var(--control); height:var(--control);
     border-radius:50%; border:1px solid #ffffff29; padding:0; transition:background .35s,transform .35s;
   }
+  & .home-nav .connect { width:auto; padding:0 1em; border-radius:40px; display:flex; gap:8px; font-size:14px; font-weight:550 }
+  & .home-nav .connect svg { width:18px; fill:none }
+  @media(max-width:430px){ & .home-nav .connect { padding:0 .75em; font-size:13px } & .home-nav .connect svg { display:none } }
   & .home-nav svg { width:49%; fill:white }
   & .home-nav > a, & .home-nav > :hover { background:var(--fire) }
   & .home-nav > :hover { transform:translateY(-2px) }
@@ -53,7 +56,6 @@ body:has(> .ts-home) > :is(header,footer) { display:none }
   & dialog nav { display:grid; gap:0 }
   & dialog a { font-size:1.4em; border-top:1px solid #fff4; padding:.6em 0 }
   & dialog a:hover { color:#ff6943 }
-  & dialog .wallet button { background:#fff; color:#191919; margin:.35em 0; width:100%; min-height:44px }
   & dialog img { max-width:100%; height:auto }
   & .opening { background:var(--screen),radial-gradient(ellipse at 46% 27%,#fff1,transparent 72%),var(--field); position:relative; overflow:hidden }
   & .intro { min-height:max(100svh,54vw,590px); position:relative; margin:0 var(--edge) }
