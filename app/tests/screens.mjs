@@ -43,6 +43,7 @@ try{
       if(name==="fund") await page.getByText("Available",{exact:true}).waitFor();
       if(name==="reclaim") await page.getByText("Recipient",{exact:true}).waitFor();
       assert.equal(await button("Connect wallet").count(),1);
+      assert.equal(await button("Profile").count(),1);
       for(const width of [1280,360,320]){
         await page.setViewportSize({width,height:800});
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"horizontal overflow at "+width);
