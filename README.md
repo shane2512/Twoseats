@@ -57,3 +57,9 @@ Choose **Connect wallet** on any page, then **Browser wallet** for Varial or **M
 For browser regression tests, start the production build with `npm.cmd --prefix app run start -- --hostname 127.0.0.1 --port 3000`. Run `node app/tests/landing.mjs` and `node app/tests/screens.mjs` from the repository root with Chrome installed. The latter reads public Testnet records from the documented walkthrough and requires those records to remain available. Neither script approves a signature. Use `--capture` to refresh the screenshots.
 
 Checks include `npm.cmd --prefix app run test:unit`, `npm.cmd --prefix app run lint`, `npm.cmd --prefix app run typecheck`, and `npm.cmd --prefix app run build`. The live contract and browser evidence, remaining gates, and transaction links are in [BUILD_REPORT.md](BUILD_REPORT.md).
+
+### Wallet activity
+
+Open the profile icon at the top right on any page. Choose My Events, Incoming invitations, Sent invitations, My Vouchers, My Communities or Joined events. Select the Testnet wallet you used and sign the free sign-in message if prompted. Wallet options opens the existing connection and disconnect controls.
+
+Refresh checks Testnet again. The local database keeps discovered public IDs across visits. History that expired before discovery can be missing, so keep direct links. Run `node app/tests/profile.mjs` with the local site running. After the unit compile, `node --env-file=app/.env.local app/tests/activity.mjs` checks the six public walkthrough wallets against Testnet and the configured metadata database.

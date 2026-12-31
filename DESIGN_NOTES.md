@@ -58,3 +58,12 @@ Connect wallet now opens the [same wallet chooser](evidence/screens/after-wallet
 | Help | [Desktop](evidence/screens/after-help-1280.png) | [Narrow](evidence/screens/after-help-360.png) |
 
 The [screens folder](evidence/screens/) also includes the original directory, creation, overview, join, matches, voucher and Help views at both widths. The captures use the local production build and a clean Chrome profile. The unlocked QR and signing states require an eligible live voucher and participating wallets.
+
+### Profile navigation
+
+The round profile control follows the landing controls and opens a native popover. On small screens the Help link stays inside the menu to leave space for the profile and wallet controls. A selected section has a white pill and its own URL. Narrow layouts use two columns of links.
+
+| View | Desktop | Narrow |
+| --- | --- | --- |
+| Profile dropdown | [1280](evidence/screens/profile-menu-1280.png) | [360](evidence/screens/profile-menu-360.png) |
+| Disconnected profile | [1280](evidence/screens/profile-tabs-1280.png) | [360](evidence/screens/profile-tabs-360.png) |
