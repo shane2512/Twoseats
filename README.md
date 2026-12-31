@@ -63,3 +63,11 @@ Checks include `npm.cmd --prefix app run test:unit`, `npm.cmd --prefix app run l
 Open the profile icon at the top right on any page. Choose My Events, Incoming invitations, Sent invitations, My Vouchers, My Communities or Joined events. Select the Testnet wallet you used and sign the free sign-in message if prompted. Wallet options opens the existing connection and disconnect controls.
 
 Refresh checks Testnet again. The local database keeps discovered public IDs across visits. History that expired before discovery can be missing, so keep direct links. Run `node app/tests/profile.mjs` with the local site running. After the unit compile, `node --env-file=app/.env.local app/tests/activity.mjs` checks the six public walkthrough wallets against Testnet and the configured metadata database.
+
+### Community onboarding
+
+Select **Register a community** on an event, enter a public name and review the Testnet fee. The organizer can inspect the registration inside Manage event. Once approved, the community dashboard provides a link and QR for the same URL, `/events/<event-id>/join?community=<community-id>`. A local URL works only on the computer hosting the app.
+
+Open the invitation with the intended wallet. Sign the membership request and leave the page open for approval or return to the same link. The admin can approve selected requests after one review and a separate wallet signature per member. A failed or uncertain decision stops the queue. Refresh to reconcile before retrying. Find a seat keeps networking voluntary.
+
+[Phase 5 report](docs/phase5-onboarding-report.md) includes current verification, the new [payout](https://stellar.expert/explorer/testnet/tx/d6abcabf2719ebc23bb5298c1bf224ab43bbd61fee4470ba199c1e9cd294254d) and [expiry refund](https://stellar.expert/explorer/testnet/tx/233228ee77e5098000a7635f043a11cc1ed93a0b3ba0076bf5d3d040b8f34bfa). Public HTTPS and physical phone verification remain open.

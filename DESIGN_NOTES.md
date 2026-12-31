@@ -67,3 +67,17 @@ The round profile control follows the landing controls and opens a native popove
 | --- | --- | --- |
 | Profile dropdown | [1280](evidence/screens/profile-menu-1280.png) | [360](evidence/screens/profile-menu-360.png) |
 | Disconnected profile | [1280](evidence/screens/profile-tabs-1280.png) | [360](evidence/screens/profile-tabs-360.png) |
+
+### Phase 5 UX refinement
+
+The same December reference applies. The 02.10–03.55 panels separate invitation sharing from approvals. The 05.10–07.50 sequence now moves from a confirmed membership to optional matching without an intermediate button. Registration uses one name field. On the narrow invitation the CTA fits the first screen. Public names come from verified metadata. The account, event and group remain visible during signing review. The group QR uses integer module sizing and a four-module quiet zone.
+
+| Screen | Before | After |
+| --- | --- | --- |
+| Registration | [Desktop](evidence/onboarding/before-registration-1280.png) | [Desktop](evidence/onboarding/after-registration-1280.png) · [Narrow](evidence/onboarding/after-registration-360.png) |
+| Attendee | [Narrow](evidence/onboarding/before-join-360.png) | [Direct invite](evidence/onboarding/after-direct-360.png) · [Desktop](evidence/onboarding/after-direct-1280.png) |
+| Organizer | [Separate review](evidence/onboarding/before-organizer-1280.png) | [Dashboard](evidence/onboarding/after-organizer-1280.png) |
+| Community admin | [Narrow](evidence/onboarding/before-members-360.png) | [Narrow](evidence/onboarding/after-members-360.png) · [Desktop](evidence/onboarding/after-members-1280.png) |
+| Matching | [Membership screen](evidence/onboarding/before-matching-360.png) | [Private sign-in](evidence/onboarding/after-matching-360.png) |
+
+See the [onboarding report](docs/phase5-onboarding-report.md) for the boundaries of the evidence. The capture of a pending registration predates the smaller fallback labels for records without display metadata.
