@@ -4,6 +4,14 @@ TwoSeats is a Testnet event networking application. Two attendees from different
 
 The contract verifies authorization and transfers; it does not prove attendance or experience quality. Use Stellar Testnet only. Keep contact details private.
 
+## Public Testnet site
+
+[Open TwoSeats](https://twoseats-shane2512.vercel.app) · [Find an event](https://twoseats-shane2512.vercel.app/events) · [Create an event](https://twoseats-shane2512.vercel.app/events/new) · [API health](https://twoseats-shane2512.vercel.app/api/health)
+
+No hosting login is needed. To inspect an existing result without a wallet, open the [redeemed voucher receipt](https://twoseats-shane2512.vercel.app/events/67383e8376ebe84cb10ca1af4a59f4436d4bf94a208f72aaa981f18e51bd9924/receipts/cc4e0238ec2cae975907146688843b9c2fbed79b2b2d12a708bac5186b1904be) and compare the [vendor payout](https://stellar.expert/explorer/testnet/tx/92e6cb000da38cb8a10c55de1a9a1eaba339d6bebaf71cd328a20990c9c60939). The network fee is separate from the 1 test XLM voucher. Historical Testnet data may eventually expire.
+
+Vercel and Render build the `app` directory from [GitHub main](https://github.com/shane2512/Twoseats). Vercel forwards `/api` to Render. Public metadata and authenticated profiles use a separate Postgres database. Render can take time to wake after inactivity. **This database expires on 30 January 2027 at 15:58 UTC.** Arrange a private backup and migrate before then to retain off-chain data. See [Render free limits](https://render.com/docs/free) and [release checks](BUILD_REPORT.md#phase-6-public-testnet-release).
+
 ## Local contract verification on Windows
 
 Install Git, Node 26.12.1 with npm 11.11.0, Rust 1.99.1 with the wasm32v1-none target, and [Stellar CLI 30.1.0](https://github.com/stellar/stellar-cli/releases/tag/v30.1.0). The commands below assume the verified CLI executable is at .tools/stellar.exe. On this workspace the working host toolchain is Windows GNU.
@@ -21,7 +29,7 @@ The native Testnet XLM contract is `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RM
 
 ## Live evidence
 
-Testnet CLI deployments and transaction receipts are recorded below. A browser-wallet event creation has been verified; public HTTPS, separate-device verification and complete application role flows remain **NOT VERIFIED**.
+Public HTTPS and signed server sessions for six disposable Testnet accounts have been verified. A fresh public six-wallet transaction flow and a physical phone handoff remain **NOT VERIFIED**.
 
 The typed client can be checked with `app/node_modules/.bin/tsc.cmd --project app/tsconfig.json`. The source binding comes from the compiled contract interface. Live CLI proof uses disposable Testnet accounts in the operating system credential store. Human wallet signatures use Varial on Testnet.
 
@@ -31,11 +39,11 @@ The v2 Testnet contract is `CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVW
 
 A local six-account Testnet run created event `c1233470d57177e0aee5c30df41c6c535aa7a25731d21bd3598eb6baaa309a5f` and voucher `0455200a3ad82222686be4d43cc4eb45cf4e8748122441ac073793e241033940`. Its [vendor redemption](https://stellar.expert/explorer/testnet/tx/0a369ca2cbb10917c89ad2d584e6efdbc5c80c4ee0f9cb5c207cda9522a47235) paid 1 test XLM. A separate expired event returned 3 test XLM to the sponsor through its [reclaim transaction](https://stellar.expert/explorer/testnet/tx/7d3bfbd43bd20ab7f6a2d1f4d44d936990024b528b10d834eac81736d73f9a56). The settlement event subsequently returned its remaining 2 test XLM through its [reclaim transaction](https://stellar.expert/explorer/testnet/tx/0f2bcaa9a5c51537e7dc1850ba351f22019a0717d790f1b37177a3b0ba92f448).
 
-An unfunded event was created using a real Varial browser signature in [this confirmed Testnet transaction](https://stellar.expert/explorer/testnet/tx/04cf2696e0dd3ae3456771a675c5437fc91d4736fbbb4ace046930cf897005b5). Full consumer application role flows, independent-device testing and public HTTPS release remain unverified. See [BUILD_REPORT.md](BUILD_REPORT.md) for detailed status and [MIGRATION_REPORT.md](MIGRATION_REPORT.md) for the v1 audit.
+An unfunded event was created using a real Varial browser signature in [this confirmed Testnet transaction](https://stellar.expert/explorer/testnet/tx/04cf2696e0dd3ae3456771a675c5437fc91d4736fbbb4ace046930cf897005b5). See [BUILD_REPORT.md](BUILD_REPORT.md) for detailed status and [MIGRATION_REPORT.md](MIGRATION_REPORT.md) for the v1 audit.
 
 Event creation through the local consumer application was also confirmed in [this Testnet transaction](https://stellar.expert/explorer/testnet/tx/c2ea6f7fc2013dc29215d31f35beb2a18e2758c83eac3c397da295996d07ea64); it was created with zero funding.
 
-The local app was subsequently used with six distinct wallets to fund event `67383e8376ebe84cb10ca1af4a59f4436d4bf94a208f72aaa981f18e51bd9924`, approve communities and attendees, consent to voucher `cc4e0238ec2cae975907146688843b9c2fbed79b2b2d12a708bac5186b1904be`, and [redeem 1 test XLM](https://stellar.expert/explorer/testnet/tx/92e6cb000da38cb8a10c55de1a9a1eaba339d6bebaf71cd328a20990c9c60939). The vendor balance change, accounting for the network fee, verified the exact payout. This was one laptop; device and public deployment checks remain open.
+The local app was subsequently used with six distinct wallets to fund event `67383e8376ebe84cb10ca1af4a59f4436d4bf94a208f72aaa981f18e51bd9924`, approve communities and attendees, consent to voucher `cc4e0238ec2cae975907146688843b9c2fbed79b2b2d12a708bac5186b1904be`, and [redeem 1 test XLM](https://stellar.expert/explorer/testnet/tx/92e6cb000da38cb8a10c55de1a9a1eaba339d6bebaf71cd328a20990c9c60939). The vendor balance change, accounting for the network fee, verified the exact payout. The six wallets ran on one laptop. The public receipt has since been verified on desktop browsers.
 
 ## Run the v2 application locally
 
@@ -50,7 +58,7 @@ TWOSEATS_ORIGIN=http://127.0.0.1:3000
 
 Use an existing directory for the SQLite path. The database binds itself to the configured origin and contract. Retain it on durable storage for metadata and private profiles. Changing either setting requires a planned data migration. Start the local server with `npm.cmd --prefix app run dev -- --hostname 127.0.0.1`, then open `http://127.0.0.1:3000` in a browser with Varial configured for Testnet.
 
-The configured origin must match the actual browser origin exactly. Set the public origin to HTTPS for deployment and use durable, access-controlled storage. Mobile WalletConnect requires `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`, an allowlisted HTTPS origin and a real phone test. Public release remains unconfigured.
+The configured origin must match the actual browser origin exactly. Set the public origin to HTTPS for deployment and use durable, access-controlled storage. Mobile WalletConnect requires `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`, an allowlisted HTTPS origin and a real phone test. The public origin is https://twoseats-shane2512.vercel.app.
 
 Choose **Connect wallet** on any page, then **Browser wallet** for Varial or **Mobile wallet** for WalletConnect. Use Stellar Testnet. If an action opened the chooser, retry that action after connecting. The directory, community lists and receipt links use bounded recent ledger history. A missing listing or link can result from the history window. Keep direct event, invitation and voucher links.
 
@@ -70,4 +78,4 @@ Select **Register a community** on an event, enter a public name and review the 
 
 Open the invitation with the intended wallet. Sign the membership request and leave the page open for approval or return to the same link. The admin can approve selected requests after one review and a separate wallet signature per member. A failed or uncertain decision stops the queue. Refresh to reconcile before retrying. Find a seat keeps networking voluntary.
 
-[Phase 5 report](docs/phase5-onboarding-report.md) includes current verification, the new [payout](https://stellar.expert/explorer/testnet/tx/d6abcabf2719ebc23bb5298c1bf224ab43bbd61fee4470ba199c1e9cd294254d) and [expiry refund](https://stellar.expert/explorer/testnet/tx/233228ee77e5098000a7635f043a11cc1ed93a0b3ba0076bf5d3d040b8f34bfa). Public HTTPS and physical phone verification remain open.
+[Phase 5 report](docs/phase5-onboarding-report.md) includes current verification, the new [payout](https://stellar.expert/explorer/testnet/tx/d6abcabf2719ebc23bb5298c1bf224ab43bbd61fee4470ba199c1e9cd294254d) and [expiry refund](https://stellar.expert/explorer/testnet/tx/233228ee77e5098000a7635f043a11cc1ed93a0b3ba0076bf5d3d040b8f34bfa). Public HTTPS is live. Physical phone verification remains open.

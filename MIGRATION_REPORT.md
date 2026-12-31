@@ -30,3 +30,7 @@ The later six-wallet walkthrough on one laptop reached redemption and Shane conf
 ## December 31 · Remaining screens
 
 Shane approved the remaining design work. All 17 routes now share the landing design and a single wallet chooser. Event discovery runs on request. The recent-record queries cover three adjacent ledger ranges to recover prior-day entries. The v1 and v2 contracts, storage, Testnet deployment, signature checks and role-specific routes are preserved. No new chain write or data migration was performed. See [design notes](DESIGN_NOTES.md) for screen captures and [the build report](BUILD_REPORT.md) for retest scope.
+
+## Phase 6 hosting migration
+
+The public [Testnet app](https://twoseats-shane2512.vercel.app) retains the separate v2 contract and Wasm. Local SQLite stays bound to loopback. Public storage starts with an isolated Render Postgres database bound to the production origin and v2 address. Only the published walkthrough event and its two approved community descriptions were copied through the authenticated metadata API after matching their contract hashes. No profiles, session tokens, signing credentials or v1 funds were migrated. Other historical listings may show IDs or unavailable descriptions. See [release checks](BUILD_REPORT.md#phase-6-public-testnet-release) for deployment identifiers, the database expiry and remaining gates.
