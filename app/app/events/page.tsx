@@ -6,7 +6,7 @@ import { Client } from "../../lib/stellar/v2/client";
 import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../lib/stellar/client";
 import { displayXlm } from "../../lib/stellar/v2-client";
 import {recentContractEvents} from "../../lib/server/recent-events";
-import { services } from "../../lib/server/services";
+import { publicMetadata } from "../../lib/server/public-metadata";
 import EventLookup from "./event-lookup";
 
 export const dynamic="force-dynamic";
@@ -26,7 +26,7 @@ export default async function Events() {
       const event=(await client.read_event({event_id:Buffer.from(id,"hex")})).result.unwrap();
       let title="Event "+id.slice(0,8)+"…";
       try {
-        const metadata=await (await services()).metadata.get(Buffer.from(event.terms).toString("hex"));
+        const metadata=await publicMetadata(Buffer.from(event.terms).toString("hex"));
         if(metadata?.kind==="event" && metadata.opensAt===event.opens_at.toString() && metadata.expiresAt===event.expires_at.toString()) title=metadata.title;
       } catch { /* On-chain discovery remains available when metadata storage is offline. */ }
       const now=BigInt(latest.closeTime);

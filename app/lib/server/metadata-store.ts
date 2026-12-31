@@ -25,11 +25,14 @@ export class MetadataStore {
     if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error("Invalid metadata hash.");
     const row = await this.db.get("SELECT body FROM public_metadata WHERE hash = ?", hash) as {body:string} | undefined;
     if (!row) return undefined;
-    const input = JSON.parse(row.body) as Record<string, unknown>;
-    const normalized = input.kind === "event" ? eventMetadata({
-      title: input.title, description: input.description, opensAt: input.opensAt, expiresAt: input.expiresAt,
-    }) : input.kind === "community" ? communityMetadata({name:input.name, description:input.description}) : undefined;
-    if (!normalized || Buffer.from(await metadataHash(normalized)).toString("hex") !== hash) throw new Error("Metadata integrity check failed.");
-    return normalized;
+    return verifiedMetadata(hash, JSON.parse(row.body));
   }
+}
+
+export async function verifiedMetadata(hash: string, input: Record<string, unknown>) {
+  const normalized = input.kind === "event" ? eventMetadata({
+    title: input.title, description: input.description, opensAt: input.opensAt, expiresAt: input.expiresAt,
+  }) : input.kind === "community" ? communityMetadata({name:input.name, description:input.description}) : undefined;
+  if (!normalized || Buffer.from(await metadataHash(normalized)).toString("hex") !== hash) throw new Error("Metadata integrity check failed.");
+  return normalized;
 }

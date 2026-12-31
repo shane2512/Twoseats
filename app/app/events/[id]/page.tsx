@@ -5,7 +5,7 @@ import {Screen,Unavailable} from "../../components/screen";
 import { Server } from "@stellar/stellar-sdk/rpc";
 import { Client } from "../../../lib/stellar/v2/client";
 import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../../lib/stellar/client";
-import { services } from "../../../lib/server/services";
+import { publicMetadata } from "../../../lib/server/public-metadata";
 
 function xlm(stroops: bigint) {
   return (stroops / 10_000_000n).toString() + "." + (stroops % 10_000_000n).toString().padStart(7, "0") + " test XLM";
@@ -26,7 +26,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
     const status = event.closed || now >= event.expires_at ? "Closed" : now < event.opens_at ? "Upcoming" : "Open";
     let details;
     try {
-      const value = await (await services()).metadata.get(Buffer.from(event.terms).toString("hex"));
+      const value = await publicMetadata(Buffer.from(event.terms).toString("hex"));
       if (value?.kind === "event" && value.opensAt === event.opens_at.toString() && value.expiresAt === event.expires_at.toString()) details = value;
     } catch { /* Event data remains available when metadata storage is offline. */ }
     return <Screen title={details?.title || "Event details"} back={["/events","Events"]} label={status} art={1}
