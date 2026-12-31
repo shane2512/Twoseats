@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Database } from "./database.js";
-import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
+import { Keypair, StrKey } from "@stellar/stellar-sdk";
+import { signInMessage } from "../stellar/challenge.js";
 
 const challengeSeconds = 300;
 const sessionSeconds = 3600;
@@ -29,7 +30,7 @@ export class WalletSessions {
       if (count.count >= 5) throw new Error("Too many authentication requests. Try again later.");
       await tx.run("INSERT INTO wallet_challenges VALUES (?, ?, ?, ?)", nonce, address, now, expiry);
     });
-    return { nonce, message: this.message(address, nonce, expiry), expiry };
+    return { nonce, message: signInMessage(this.origin, address, nonce, expiry), expiry };
   }
 
   async verify(address: string, nonce: string, signature: Uint8Array, now = Math.floor(Date.now() / 1000)) {
@@ -39,7 +40,7 @@ export class WalletSessions {
     return this.db.transaction(async tx => {
       const row = await tx.get("DELETE FROM wallet_challenges WHERE nonce = ? RETURNING address, expires", nonce) as { address: string; expires: number } | undefined;
       if (!row || row.address !== address || row.expires <= now ||
-          !Keypair.fromPublicKey(address).verifyMessage(this.message(address, nonce, row.expires), signature)) {
+          !Keypair.fromPublicKey(address).verifyMessage(signInMessage(this.origin, address, nonce, row.expires), signature)) {
         throw new Error("Invalid or expired wallet authentication.");
       }
       const token = randomBytes(32).toString("base64url");
@@ -57,9 +58,5 @@ export class WalletSessions {
 
   async revoke(token: string) {
     await this.db.run("DELETE FROM wallet_sessions WHERE token_hash = ?", digest(token));
-  }
-
-  private message(address: string, nonce: string, expiry: number) {
-    return `TwoSeats authentication\nOrigin: ${this.origin}\nNetwork: ${Networks.TESTNET}\nAccount: ${address}\nNonce: ${nonce}\nExpires: ${expiry}`;
   }
 }

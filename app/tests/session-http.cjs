@@ -16,6 +16,20 @@ const request = (path, body, origin=base) => fetch(base+path,{method:"POST",head
  assert(cookie.includes("HttpOnly") && cookie.includes("SameSite=strict"));
  const replay=await request("/api/session/verify",{address:address.publicKey(),nonce:data.nonce,signature});
  assert.equal(replay.status,401);
+ const path=base+"/api/events/"+"a".repeat(64)+"/profile";
+ const signed={Cookie:cookie.split(";")[0],Origin:base,"X-Wallet":address.publicKey()};
+ assert.equal((await fetch(path,{headers:signed})).status,200);
+ for(const method of ["GET","PUT","DELETE"]){
+   for(const wallet of [undefined,Keypair.random().publicKey()]){
+     const headers={...signed};
+     if(wallet) headers["X-Wallet"]=wallet;
+     else delete headers["X-Wallet"];
+     const result=await fetch(path,{method,headers});
+     assert.equal(result.status,400);
+     assert.match(result.headers.get("cache-control"),/no-store/);
+   }
+ }
+ assert.equal((await fetch(path,{method:"DELETE",headers:{...signed,Origin:"https://example.test"}})).status,400);
  const profile=await fetch(base+"/api/events/"+"a".repeat(64)+"/matches",{headers:{"Cookie":cookie.split(";")[0]}});
  assert.equal(profile.status,400);
  const noSession=await fetch(base+"/api/events/"+"a".repeat(64)+"/matches");

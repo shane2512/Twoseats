@@ -82,8 +82,9 @@ export class Profiles {
   async matches(token: string, eventId: string): Promise<Profile[]> {
     const address = await this.account(token);
     const id = eventBytes(eventId);
-    const own = await this.db.get("SELECT interests FROM profiles WHERE event_id = ? AND address = ? AND opted_in = 1", eventId, address) as { interests: string } | undefined;
-    if (!own) throw new Error("Opt in to discover people.");
+    if (!await this.db.get("SELECT 1 FROM profiles WHERE event_id = ? AND address = ? AND opted_in = 1", eventId, address)) {
+      throw new Error("Opt in to discover people.");
+    }
     const [member, event, latest] = await Promise.all([
       this.member(id, address), this.chain.read_event({event_id: id}), this.rpc.getLatestLedger()
     ]);
@@ -91,19 +92,25 @@ export class Profiles {
     const state = event.result.unwrap();
     if (state.closed || BigInt(latest.closeTime) >= state.expires_at) throw new Error("This event has closed.");
     const rows = await this.db.all("SELECT address FROM profiles WHERE event_id = ? AND opted_in = 1 AND address <> ? ORDER BY address", eventId, address) as {address: string}[];
-    const myInterests = new Set(JSON.parse(own.interests) as string[]);
-    const matches: (Profile & { score: number })[] = [];
+    const eligible = new Set<string>();
     for (const row of rows) {
       const candidate = await this.member(id, row.address);
       if (!candidate?.approved || candidate.used || Buffer.from(candidate.community).equals(Buffer.from(member.community))) continue;
 
-      const current = await this.db.get("SELECT alias, interests, availability FROM profiles WHERE event_id = ? AND address = ? AND opted_in = 1", eventId,row.address) as {alias:string;interests:string;availability:string} | undefined;
-      if (!current) continue;
+      eligible.add(row.address);
+    }
+    // Take one opt-in snapshot after the ledger lookups so withdrawals during the scan are honored.
+    const profiles = await this.db.all("SELECT address, alias, interests, availability FROM profiles WHERE event_id = ? AND opted_in = 1", eventId) as {address:string;alias:string;interests:string;availability:string}[];
+    const own = profiles.find(p => p.address === address);
+    if (!own) throw new Error("Opt in to discover people.");
+    const myInterests = new Set(JSON.parse(own.interests) as string[]);
+    const matches: (Profile & { score: number })[] = [];
+    for (const current of profiles) {
+      if (!eligible.has(current.address)) continue;
       const latestInterests = JSON.parse(current.interests) as string[];
       const latestShared = latestInterests.filter(interest => myInterests.has(interest));
-      matches.push({ address: row.address, alias: current.alias, availability: current.availability, interests: latestShared, score: latestShared.length });
+      matches.push({ address: current.address, alias: current.alias, availability: current.availability, interests: latestShared, score: latestShared.length });
     }
-    if (!await this.db.get("SELECT 1 FROM profiles WHERE event_id = ? AND address = ? AND opted_in = 1", eventId,address)) throw new Error("Opt in to discover people.");
     matches.sort((a, b) => b.score - a.score || a.address.localeCompare(b.address));
     return matches.map(({score: _score, ...profile}) => profile);
   }

@@ -2,12 +2,22 @@ const assert = require("node:assert/strict");
 const { openDatabase } = require("../.test-build/server/database.js");
 const { Keypair } = require("@stellar/stellar-sdk");
 const { WalletSessions } = require("../.test-build/server/auth.js");
+const { checkedChallenge } = require("../.test-build/stellar/challenge.js");
 (async () => {
   const db = await openDatabase({path:":memory:"});
   const auth = new WalletSessions(db, "https://example.test");
   const key = Keypair.random();
   const other = Keypair.random();
   const first = await auth.issue(key.publicKey(), 100);
+  const check = (challenge, now=100) => checkedChallenge(challenge,"https://example.test",key.publicKey(),now);
+  assert.equal(check(first).message,first.message);
+  for(const message of [first.message+"\nextra",first.message.replace("example.test","other.test"),
+    first.message.replace(key.publicKey(),other.publicKey()),first.message.replace("Test SDF","Other")]){
+    assert.throws(()=>check({...first,message}),/Invalid/);
+  }
+  assert.throws(()=>check({...first,nonce:"invalid"}),/Invalid/);
+  assert.throws(()=>check(first,first.expiry),/expired/);
+  assert.throws(()=>check(first,first.expiry-331),/Invalid/);
   const signature = key.signMessage(first.message);
   await assert.rejects(() => auth.verify(other.publicKey(), first.nonce, signature, 101));
   const token = await auth.verify(key.publicKey(), first.nonce, signature, 101);

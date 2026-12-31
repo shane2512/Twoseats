@@ -1,4 +1,5 @@
 import { walletAccess, walletSignMessage, walletState } from "./wallet.js";
+import { checkedChallenge } from "./challenge.js";
 
 export async function json(response: Response) {
   const body = await response.json();
@@ -8,9 +9,10 @@ export async function json(response: Response) {
 
 export async function signIn() {
   const address = await walletAccess();
-  const challenge = await json(await fetch("/api/session/challenge", {
+  const response = await json(await fetch("/api/session/challenge", {
     method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({address})
   }));
+  const challenge = checkedChallenge(response, window.location.origin, address);
   const signature = await walletSignMessage(challenge.message,address);
   const selected = await walletState();
   if (selected.address !== address || selected.network !== "Testnet") throw new Error("The wallet account or network changed. Try again.");
