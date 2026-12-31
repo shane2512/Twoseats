@@ -1,36 +1,42 @@
 import { cookies } from "next/headers";
 import { services, limit } from "../../../../../../../lib/server/services";
-import { recentEventRecords } from "../../../../../../../lib/server/recent-events";
+import {syncActivity} from "../../../../../../../lib/server/activity-index";
+import {hex,membership} from "../../../../../../../lib/stellar/onboarding";
 import { Client } from "../../../../../../../lib/stellar/v2/client";
 import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../../../../../../lib/stellar/client";
 
 export const runtime = "nodejs";
-export async function GET(_request:Request,{params}:{params:Promise<{id:string;communityId:string}>}) {
+export async function GET(request:Request,{params}:{params:Promise<{id:string;communityId:string}>}) {
   try {
     const {id,communityId}=await params;
     if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(communityId)) throw new Error("Invalid ID.");
     const {sessions,db}=services();
     const token=(await cookies()).get("twoseats_session")?.value || "";
     const account=sessions.resolve(token);
-    if(!account) throw new Error("Sign in.");
-    limit(db,token,5);
+    if(!account || request.headers.get("X-Wallet")!==account) throw new Error("Sign in.");
+    limit(db,token,20);
     const contractId=process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID;
     if(!contractId) throw new Error("Not configured.");
     const chain=new Client({contractId,networkPassphrase:TESTNET_PASSPHRASE,rpcUrl:TESTNET_RPC});
     const community=(await chain.read_community({event_id:Buffer.from(id,"hex"),id:Buffer.from(communityId,"hex")})).result.unwrap();
     if(!community.approved || community.admin!==account) throw new Error("Connect the community admin wallet.");
-    const records=(await recentEventRecords(contractId,id,"join")).slice(-30);
-    const addresses=[...new Set(records.map(record=>record.value as [Uint8Array,string])
-      .filter(([community])=>Buffer.from(community).toString("hex")===communityId).map(([,address])=>address))];
-    const members=(await Promise.all(addresses.map(async address=>{
-      const tx=await chain.read_member({event_id:Buffer.from(id,"hex"),attendee:address});
-      try {
-        const member=tx.result.unwrap();
-        if(Buffer.from(member.community).toString("hex")!==communityId) return undefined;
-        return {address,approved:member.approved};
-      } catch {return undefined;}
-    }))).filter(Boolean);
-    return Response.json({members,limited:true},{headers:{"Cache-Control":"no-store"}});
+    let limited=false;
+    await syncActivity(db).catch(()=>{limited=true;});
+    const rows=db.prepare("SELECT account FROM activity WHERE event=? AND kind='membership' ORDER BY ledger DESC").all(id);
+    const members=[];
+    for(let i=0;i<rows.length;i+=5){
+      const batch=await Promise.allSettled(rows.slice(i,i+5).map(async row=>{
+        const address=String(row.account);
+        const record=await membership(id,address);
+        if(record && hex(record.community)===communityId)return {address,approved:record.approved};
+      }));
+      for(const result of batch){
+        if(result.status==="rejected")limited=true;
+        else if(result.value)members.push(result.value);
+      }
+    }
+    if(sessions.resolve(token)!==account)throw new Error("Session expired.");
+    return Response.json({members,limited},{headers:{"Cache-Control":"no-store"}});
   } catch {
     return Response.json({error:"Recent requests are unavailable. Check the admin wallet and use an attendee address."},{status:403,headers:{"Cache-Control":"no-store"}});
   }

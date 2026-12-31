@@ -8,7 +8,7 @@ export default function Help(){
         <h2>At the event</h2>
         <div>
           <details open><summary>I’m attending</summary>
-            <p>Open your event and choose Join this event. Select an approved community and request membership. After the admin approves you, check your membership, save your profile and opt in.</p>
+            <p>Open the invite from your community or choose a group at the event. Connect your wallet and request to join. Approval opens Find a seat, where you can opt in or skip networking.</p>
             <p>Find a seat to meet someone from another group. Share the invitation link privately. You can decline or cancel a pending invitation. Both people must agree before funds are reserved.</p>
             <Action href="/events">Find an event</Action>
           </details>
@@ -17,13 +17,13 @@ export default function Help(){
             <Action quiet href="/events/new">Create an event</Action>
           </details>
           <details><summary>I run a community</summary>
-            <p>Register from the event page and share your review link with the organizer. After approval, choose Manage members under your community and check requests individually. A wallet alone cannot verify someone’s identity.</p>
+            <p>Register from the event page and share your review link with the organizer. After approval, share the invite link or QR. Select pending requests on your dashboard and review them together. Sign each decision separately. A wallet alone cannot verify someone’s identity.</p>
           </details>
           <details><summary>I’m the vendor</summary>
             <p>Scan the voucher QR code using your camera, open the link or enter the voucher ID on the event page. Verify the amount and recipient before signing. Only the designated vendor can redeem it, once and before expiry.</p>
           </details>
           <details><summary>How do I opt out?</summary>
-            <p>Open your membership, check your saved profile, clear the networking checkbox and save. To remove the profile, choose Delete profile. Public wallet records and previous consent transactions remain on the ledger.</p>
+            <p>Open Find a seat, check your saved profile, clear the networking checkbox and save. To remove the profile, choose Delete profile. Public wallet records and previous consent transactions remain on the ledger.</p>
           </details>
         </div>
       </section>

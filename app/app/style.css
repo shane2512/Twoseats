@@ -216,3 +216,9 @@ details p { padding:8px 0 }
   header .connect { padding:8px 10px; font-size:.84rem }
   header { gap:6px }
 }
+
+#registrations { margin-top:22px; scroll-margin-top:18px }
+.invite-code { background:white; border-radius:10px; width:auto; image-rendering:pixelated }
+.screen .request { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; align-items:center; padding:8px 0 }
+.request input { width:24px; height:24px }
+.screen .review a { min-height:44px; display:inline-flex; align-items:center }

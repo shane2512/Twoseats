@@ -1,3 +1,4 @@
+import Registrations from "../communities/review/registrations";
 import {Screen,Action,Unavailable} from "../../../components/screen";
 import ShareEvent from "../../../components/share-event";
 import {Server} from "@stellar/stellar-sdk/rpc";
@@ -25,11 +26,12 @@ export default async function Manage({params}: {params:Promise<{id:string}>}) {
         </section>
         <aside className="panel stack"><h2>Organizer actions</h2>
           <p>Only this account can sign changes.</p><p className="address">{event.organizer}</p>
-          {!closed && <><Action href={base+"/fund"}>Fund event</Action><Action quiet href={base+"/communities/review"}>Review communities</Action></>}
+          {!closed && <><Action href={base+"/fund"}>Fund event</Action><Action quiet href="#registrations">Review communities</Action></>}
           <Action quiet href={base+"/reclaim"}>{closed?"Check refund":"Reclaim after expiry"}</Action>
           <ShareEvent path={base}/>
         </aside>
       </div>
+      <Registrations id={id}/>
     </Screen>;
   } catch {return <Unavailable/>;}
 }

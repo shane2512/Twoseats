@@ -1,83 +1,182 @@
 "use client";
 
-import { use, useCallback, useEffect, useState } from "react";
-import { Api } from "@stellar/stellar-sdk/rpc";
-import type { Community, Member } from "../../../../../../lib/stellar/v2/types";
-import { client, eventId } from "../../../../../../lib/stellar/v2-client";
-import { json, signIn } from "../../../../../../lib/stellar/session";
+import {use,useEffect,useRef,useState} from "react";
+import QRCode from "qrcode";
+import {StrKey} from "@stellar/stellar-sdk";
+import {authenticated,hasSession,json} from "../../../../../../lib/stellar/session";
+import {hex,invitePath,membership} from "../../../../../../lib/stellar/onboarding";
+import {executeQueue,pendingKey,recoverDecision,reviewDecision,submitDecision,type Decision,type Scope,type Result} from "../../../../../../lib/stellar/approvals";
 import {Screen,Action} from "../../../../../components/screen";
 import {useWallet} from "../../../../../components/wallet-badge";
-import TransactionAction from "../../../../../components/transaction-action";
+import {useOnboarding} from "../../../../../components/use-onboarding";
+import ShareEvent from "../../../../../components/share-event";
 
-export default function Members({params}: {params:Promise<{id:string;communityId:string}>}) {
+export default function Members({params}:{params:Promise<{id:string;communityId:string}>}){
   const {id,communityId}=use(params);
   const {address,network}=useWallet();
-  return <Requests key={id+communityId+address+network} id={id} communityId={communityId}/>;
+  return <Dashboard key={id+communityId+address+network} id={id} group={communityId}/>;
 }
 
-function Requests({id,communityId}:{id:string;communityId:string}){
-  const [community,setCommunity]=useState<Community>();
-  const [attendee,setAttendee]=useState("");
-  const [found,setFound]=useState<{account:string;record:Member}>();
-  const member=found?.account===attendee?found.record:undefined;
-  const [loaded,setLoaded]=useState(false);
-  const [error,setError]=useState("");
-  const [recent,setRecent]=useState<{address:string;approved:boolean}[]>([]);
-  useEffect(()=>{void (async()=>client().read_community({event_id:eventId(id),id:eventId(communityId)}))().then(tx=>setCommunity(tx.result.unwrap())).catch(()=>setError("Could not load community."));},[id,communityId]);
-  const rejected=useCallback(async()=>{
-    const tx=await client().read_member({event_id:eventId(id),attendee:attendee.trim()});
-    if(!tx.simulation || !Api.isSimulationError(tx.simulation) || !tx.simulation.error.includes("Error(Contract, #3)")) {
-      throw new Error("Could not verify the rejected membership state.");
-    }
-    setFound(undefined);
-    setRecent(items=>items.filter(item=>item.address!==attendee));
-  },[id,attendee]);
-  const refresh=useCallback(async()=>{
-    const value=(await client().read_member({event_id:eventId(id),attendee:attendee.trim()})).result.unwrap();
-    if (Array.from(value.community, byte=>byte.toString(16).padStart(2,"0")).join("") !== communityId) throw new Error("This member requested another community.");
-    setFound({account:attendee,record:value});
-    setError("");
-    setRecent(items=>items.map(item=>item.address===attendee?{...item,approved:value.approved}:item));
-  },[id,attendee,communityId]);
+function Invite({path}:{path:string}){
+  const [qr,setQr]=useState("");
+  const url=location.origin+path;
+  useEffect(()=>{
+    void QRCode.toDataURL(url,{scale:4,margin:4}).then(setQr).catch(()=>setQr("failed"));
+  },[url]);
+  return <section className="panel stack">
+    <h2>Invite members</h2>
+    {location.protocol!=="https:" && <p className="notice">Local preview only. Sharing with a phone requires the public HTTPS site.</p>}
+    <ShareEvent path={path} label="Copy invite link"/>
+    <a className="address" href={path}>{url}</a>
+    {qr==="failed"?<p role="alert">QR unavailable. Use the link above.</p>:qr && <img className="invite-code" alt="Scan to open this community invitation" src={qr}/>}
+    <p>Each attendee requests membership with their own wallet. You review each request.</p>
+  </section>;
+}
+
+function Dashboard({id,group}:{id:string;group:string}){
+  const {address,network,open}=useWallet();
+  const {data,error,refresh}=useOnboarding(id,group);
   const base="/events/"+id;
-  return <Screen title="Manage members" label="Community admin · 02 / 02" back={[base,"Event"]} lead="Sign in to see your group’s requests, or look up an attendee by wallet address." art={3}>
+  const admin=data?.community?.admin;
+  return <Screen title={data?.name||"Manage members"} label="Community admin · 02 / 02" back={[base,"Event"]} lead={data?.title||"Check registration and manage requests."} art={3}>
+    {error?<section className="panel stack"><p role="alert">{error}</p><button onClick={refresh}>Retry</button></section>:
+    !data || !data.community?<p role="status">Checking community…</p>:
     <div className="split">
-    <section className="panel stack">
-    <h2>Member requests</h2>
-    {community && <><span className="tag">{community.approved?"Approved community":"Awaiting organizer approval"}</span>
-      <p className="address">Admin · {community.admin}</p></>}
-    <button onClick={()=>void (async()=>{
-      try {
-        const account=await signIn();
-        if(account!==community?.admin)throw new Error("Use this community’s admin wallet.");
-        const data=await json(await fetch("/api/events/"+id+"/communities/"+communityId+"/members",{cache:"no-store"}));
-        setRecent(data.members); setLoaded(true); setError("");
-      } catch(error) {setError(error instanceof Error?error.message:"Could not load requests.");}
-    })()}>{loaded?"Refresh requests":"Sign in to load requests"}</button>
-    {loaded && !recent.length && <p>No recent requests found.</p>}
-    {recent.length>0 && <ul className="list">{recent.map(item=><li key={item.address}>
-      <p className="address">{item.address}</p>
-      <button className="quiet" onClick={()=>{setAttendee(item.address);setFound(undefined);document.getElementById("attendee")?.focus();}}>{item.approved?"Approved":"Pending"} · Select wallet</button>
-    </li>)}</ul>}
-    <Action quiet href={base}>View event</Action></section>
-    <section className="panel fields"><h2>Check a request</h2>
-    <label htmlFor="attendee">Attendee wallet</label><input id="attendee" value={attendee} onChange={e=>{setAttendee(e.target.value.trim());setFound(undefined);}}/>
-    <button onClick={()=>void refresh().catch(()=>setError("Membership request could not be found for this group."))}>Find request</button>
-    {community && member && <><p>Membership status: {member.approved?"Approved":"Pending"}.</p>
-      {!member.approved && <TransactionAction key={"approve"+attendee} label="Review approval" storageKey={"approve-member:"+id+":"+attendee}
-        summary={"Approve " + attendee + " for community " + communityId + "."} onConfirmed={refresh}
-        prepare={async account=>{
-          if(account!==community.admin) throw new Error("Connect the community admin wallet.");
-          return client(account).approve_member({event_id:eventId(id),community_id:eventId(communityId),attendee:attendee.trim()},{timeoutInSeconds:600});
-        }}/>}
-      {!member.approved && <TransactionAction key={"reject"+attendee} label="Review rejection" storageKey={"reject-member:"+id+":"+attendee}
-        summary={"Reject the pending request from " + attendee + "."} onConfirmed={rejected}
-        prepare={async account=>{
-          if(account!==community.admin) throw new Error("Connect the community admin wallet.");
-          return client(account).reject_member({event_id:eventId(id),community_id:eventId(communityId),attendee:attendee.trim()},{timeoutInSeconds:600});
-        }}/>}
-    </>}
-    {error && <p role="alert">{error}</p>}
-    </section></div>
+      <div className="stack">
+        <section className="panel stack">
+          <h2 role="status">{data.closed?"Event closed":data.community.approved?"Approved community":"Waiting for organizer approval"}</h2>
+          <p className="address">Admin · {admin}</p>
+          {data.closed?<p>Membership and invitations are closed.</p>:!data.community.approved?<><p>We’ll check again every 15 seconds. The organizer can approve you on their dashboard.</p>
+            <ShareEvent path={base+"/communities/review?community="+group} label="Copy review link"/></>:null}
+          <div className="actions"><button className="quiet" onClick={refresh}>Refresh status</button>{data.community.approved && <a href="#requests">Member requests</a>}</div>
+        </section>
+        {!data.closed && data.community.approved && <Invite path={invitePath(id,group)}/>}
+      </div>
+      {data.community.approved && (address===admin && network==="Testnet"?
+        <Requests scope={{id,group,admin:address}} closed={data.closed}/>:
+        <section id="requests" className="panel stack"><h2>Member requests</h2>
+          <p>{address?"Switch to the registered admin on Stellar Testnet.":"Connect the registered admin wallet to review membership."}</p>
+          <button onClick={open}>Choose admin wallet</button>
+          {!data.closed && <Action quiet href={invitePath(id,group)}>Open invitation</Action>}
+        </section>)}
+    </div>}
   </Screen>;
+}
+
+type Row={address:string;approved:boolean};
+function Requests({scope,closed}:{scope:Scope;closed:boolean}){
+  const {id,group,admin}=scope;
+  const [rows,setRows]=useState<Row[]>();
+  const [query,setQuery]=useState("");
+  const [selected,setSelected]=useState<string[]>([]);
+  const [review,setReview]=useState<Decision[]>([]);
+  const [progress,setProgress]=useState<Record<string,Result>>({});
+  const [busy,setBusy]=useState(false);
+  const [status,setStatus]=useState("");
+  const [blocked,setBlocked]=useState(false);
+  const [limited,setLimited]=useState(false);
+  const mounted=useRef(true);
+  const focus=useRef<HTMLDivElement>(null);
+  function update(address:string,result:Result){
+    setProgress(old=>({...old,[address]:result}));
+    if(result.done)setSelected(old=>old.filter(a=>a!==address));
+  }
+  async function run(task:()=>Promise<void>){
+    setBusy(true);setStatus("");
+    try{await task();}
+    catch(e){setStatus(e instanceof Error?e.message:"Could not verify requests. Retry.");}
+    finally{setBusy(false);setBlocked(!!localStorage.getItem(pendingKey(scope)));}
+  }
+  async function load(prompt:boolean){
+    setReview([]);
+    setStatus("Checking requests…");
+    if(!prompt && !await hasSession(admin)){setStatus("");return;}
+    const headers=prompt?await authenticated(admin):{"X-Wallet":admin};
+    const previous=await recoverDecision(scope);
+    if(previous)update(previous.address,previous.state);
+    const response=await json(await fetch("/api/events/"+id+"/communities/"+group+"/members",{headers,cache:"no-store"}));
+    const list:Row[]=response.members;
+    setRows(list);setLimited(response.limited);
+    setSelected(old=>old.filter(a=>list.some(r=>r.address===a && !r.approved)));
+    setStatus("");
+  }
+  useEffect(()=>{
+    mounted.current=true;
+    void run(()=>load(false));
+    return ()=>{mounted.current=false;};
+  },[id,group,admin]);
+  useEffect(()=>{if(review.length)focus.current?.focus();},[review]);
+  async function inspect(addresses:string[],approve:boolean){
+    const next=[];
+    for(const address of addresses){
+      if(!mounted.current)return;
+      setStatus("Checking request "+(next.length+1)+" of "+addresses.length+"…");
+      try{next.push(await reviewDecision(scope,address,approve));}
+      catch(e){update(address,{message:"Could not prepare. Refresh requests."});throw e;}
+    }
+    setStatus("");setReview(next);
+  }
+  async function execute(){
+    let completed=0;
+    await executeQueue(review,async item=>{
+      if(!mounted.current)throw new Error("Wallet changed.");
+      setStatus("Review wallet prompt "+(completed+1)+" of "+review.length+" · "+item.address);
+      return submitDecision(scope,item);
+    },(address,result)=>{
+      update(address,result);
+      if(result.done){
+        completed++;
+        const item=review.find(x=>x.address===address)!;
+        setRows(old=>item.approve?old?.map(r=>r.address===address?{...r,approved:true}:r):old?.filter(r=>r.address!==address));
+      }
+    });
+    setStatus(completed+" of "+review.length+" confirmed."+(completed<review.length?" Queue stopped. Check the remaining requests.":""));
+    setReview([]);
+  }
+  const locked=busy || blocked || !!review.length;
+  const term=query.trim().toUpperCase();
+  return <section id="requests" className="panel stack">
+    <h2>Member requests</h2>
+    {!rows && <p>Sign a free message to see your group’s requests. Approvals and rejections each require a separate transaction.</p>}
+    <button disabled={busy} className={rows?"quiet":""} onClick={()=>void run(()=>load(true))}>{rows?"Refresh requests":"Sign in to load requests"}</button>
+    <p role="status">{status}</p>
+    {blocked && <p role="alert">A submitted decision needs verification. Refresh requests before signing again.</p>}
+    {limited && <p role="alert">Some records could not be checked. Refresh or look up a wallet.</p>}
+    {Object.entries(progress).map(([address,result])=><div key={address} className="review">
+      <p className="address">{address}</p><p>{result.message}</p>
+      {result.hash && <a href={"https://stellar.expert/explorer/testnet/tx/"+result.hash}>View transaction</a>}
+    </div>)}
+    {!!review.length && <div className="review stack" tabIndex={-1} ref={focus}>
+      <h3>{review[0].approve?"Approve":"Reject"} {review.length} request{review.length>1?"s":""}?</h3>
+      <p>Stellar Testnet · Each request needs a wallet signature. The queue pauses on failure.</p>
+      <p className="address">Admin · {admin}<br/>Community · {group}</p>
+      {review.map(item=><p key={item.address}><span className="address">{item.address}</span><br/>Maximum fee {item.fee} stroops</p>)}
+      <button disabled={busy || closed} onClick={()=>void run(execute)}>Confirm & open wallet</button>
+      <button className="quiet" disabled={busy} onClick={()=>setReview([])}>Cancel review</button>
+    </div>}
+    {rows && <>
+      <label>Search by wallet<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      {StrKey.isValidEd25519PublicKey(term) && <button className="quiet" disabled={locked} onClick={()=>void run(async()=>{
+        const member=await membership(id,term);
+        if(!member || hex(member.community)!==group)throw new Error("No request for this community.");
+        setRows([{address:term,approved:member.approved},...rows.filter(r=>r.address!==term)]);
+      })}>Look up wallet on Testnet</button>}
+      {!closed && !!selected.length && <button disabled={locked} onClick={()=>void run(()=>inspect(selected,true))}>Review selected ({selected.length})</button>}
+      {[false,true].map(approved=>{
+        const list=rows.filter(row=>row.approved===approved && row.address.includes(term));
+        return <div className="stack" key={String(approved)}><h3>{approved?"Approved members":"Awaiting approval"} · {list.length}</h3>
+          {!list.length && <p>{term?"No matching wallets.":"No records in the available history."}</p>}
+          <ul className="list">{list.map(({address})=><li key={address}>
+            {approved || closed?<p className="address">{address}</p>:<>
+              <label className="request address"><input type="checkbox" disabled={locked} checked={selected.includes(address)}
+                onChange={e=>setSelected(e.target.checked?[...selected,address]:selected.filter(a=>a!==address))}/>{address}</label>
+              <div className="actions"><button disabled={locked} onClick={()=>void run(()=>inspect([address],true))}>Approve</button>
+                <button className="quiet" disabled={locked} onClick={()=>void run(()=>inspect([address],false))}>Reject</button></div>
+            </>}
+          </li>)}</ul>
+        </div>;
+      })}
+      <p>Older requests may be missing. Enter a full wallet address to check the ledger.</p>
+    </>}
+  </section>;
 }
