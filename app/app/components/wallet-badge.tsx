@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
-import { connectDesktop, connectMobile, disconnectWallet, inVarialBrowser, varialPairingLink, walletState } from "../../lib/stellar/wallet";
+import { connectDesktop, connectMobile, disconnectWallet, inVarialBrowser, type SigningPrompt, varialAppLink, varialPairingLink, walletState } from "../../lib/stellar/wallet";
 
 const Wallet = createContext({address:"",network:"",open:()=>{}});
 export const useWallet = ()=>useContext(Wallet);
@@ -15,6 +15,34 @@ export function WalletButton(){
     </svg>
     {network==="Wrong network"?"Wrong network":address?address.slice(0,5)+"…"+address.slice(-4):"Connect wallet"}
   </button>;
+}
+
+function SigningDialog(){
+  const modal=useRef<HTMLDialogElement>(null);
+  const [prompt,setPrompt]=useState<SigningPrompt|null>(null);
+  useEffect(()=>{
+    function update(event:Event){
+      setPrompt((event as CustomEvent<SigningPrompt|null>).detail);
+    }
+    window.addEventListener("twoseats-signing",update);
+    return ()=>window.removeEventListener("twoseats-signing",update);
+  },[]);
+  useEffect(()=>{
+    if(!prompt)modal.current?.close();
+    else if(!modal.current?.open)modal.current?.showModal();
+  },[prompt]);
+  return <dialog className="wallet" ref={modal} aria-labelledby="signing-title" data-lenis-prevent=""
+    onCancel={event=>{event.preventDefault();prompt?.cancel();}}>
+    {prompt && <div>
+      <span className="kicker">Stellar Testnet</span>
+      <h2 id="signing-title">{prompt.kind==="message"?"Sign in with your wallet":"Review in your wallet"}</h2>
+      <p role="status">{prompt.sent?"Waiting for wallet approval…":"Sending the request to your wallet…"}</p>
+      <p>{prompt.kind==="message"?"Review the TwoSeats sign-in message. It costs no fee and moves no funds.":"Check the account, action and maximum fee before signing."} Return to this tab when you finish.</p>
+      <a className="button" href={varialAppLink} referrerPolicy="no-referrer">Open Varial</a>
+      <p>If nothing opens, switch to your connected wallet. If no request appears, stop waiting and reconnect.</p>
+      <button type="button" onClick={prompt.cancel}>Stop waiting</button>
+    </div>}
+  </dialog>;
 }
 
 export default function WalletProvider({children}:{children:ReactNode}) {
@@ -77,6 +105,7 @@ export default function WalletProvider({children}:{children:ReactNode}) {
   }
   return <Wallet.Provider value={{address,network,open}}>
     {children}
+    <SigningDialog/>
     <dialog className="wallet" aria-labelledby="wallet-title" ref={dialog} data-lenis-prevent=""
       onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close();}}
       onClose={cancelPairing}>

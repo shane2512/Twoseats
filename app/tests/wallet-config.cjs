@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict");
-const {connectMobile,inVarialBrowser,varialPairingLink,walletAccess,walletState}=require("../.test-build/stellar/wallet.js");
+const {connectMobile,inVarialBrowser,varialPairingLink,walletAccess,walletState,requestMobileSignature}=require("../.test-build/stellar/wallet.js");
 (async()=>{
  global.window={location:{protocol:"http:",origin:"http://localhost"},dispatchEvent(){}};
  global.sessionStorage={getItem:()=>null};
@@ -26,4 +26,48 @@ const {connectMobile,inVarialBrowser,varialPairingLink,walletAccess,walletState}
  process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID="fixture";
  await assert.rejects(()=>connectMobile(()=>{},new AbortController().signal),/HTTPS/);
  delete process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
+
+ // Isolated request lifecycle fixture. No network, signature or ledger submission.
+ global.window=new EventTarget();
+ global.sessionStorage={getItem:()=>"mobile"};
+ const account=require("@stellar/stellar-sdk").Keypair.random().publicKey();
+ const client=new (require("node:events").EventEmitter)();
+ const request={method:"stellar_signMessage",params:{message:"test only"}};
+ const methods=["stellar_signMessage","stellar_signXDR"];
+ const stellar={accounts:["stellar:testnet:"+account],methods};
+ const session={topic:"test",expiry:Math.floor(Date.now()/1000)+300,namespaces:{stellar}};
+ let release;
+ const provider={client,session,request:(r,chainId)=>{
+   assert.equal(chainId,"stellar:testnet");
+   assert.equal(r,request);
+   return new Promise(resolve=>{release=resolve;});
+ }};
+ const promptsSeen=[];
+ window.addEventListener("twoseats-signing",e=>promptsSeen.push(e.detail));
+ const start=()=>requestMobileSignature(provider,account,request);
+ const pending=start();
+ assert.equal(promptsSeen.at(-1).sent,false);
+ await assert.rejects(start(),/existing request/);
+ client.emit("session_request_sent",{topic:"test",chainId:"stellar:testnet",request});
+ assert.equal(promptsSeen.at(-1).sent,true);
+ promptsSeen.at(-1).cancel();
+ await assert.rejects(pending,/Stopped waiting/);
+ release({});
+ assert.equal(promptsSeen.at(-1),null);
+ assert.equal(client.listenerCount("session_request_sent"),0);
+ const switched=start();
+ session.topic="changed";
+ release({});
+ await assert.rejects(switched,/session changed/);
+ const deleted=start();
+ window.dispatchEvent(new Event("twoseats-wallet-changed"));
+ await assert.rejects(deleted,/session changed/);
+ provider.request=async()=>{throw new Error("Declined")};
+ await assert.rejects(start(),/Declined/);
+ assert.equal(promptsSeen.at(-1),null);
+ stellar.methods=["stellar_signXDR"];
+ await assert.rejects(start(),/does not support/);
+ stellar.methods=methods;
+ stellar.accounts=["stellar:pubnet:"+account];
+ await assert.rejects(start(),/Testnet account/);
 })().catch(error=>{console.error(error);process.exitCode=1});

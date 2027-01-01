@@ -7,27 +7,41 @@ export async function json(response: Response) {
   return body;
 }
 
-export async function signIn() {
+export async function sessionJson(path:string,init:RequestInit){
+  const signal=AbortSignal.timeout(30000);
+  try {
+    return await json(await fetch(path,{...init,signal}));
+  } catch(error) {
+    if(signal.aborted)throw new Error("TwoSeats took too long to respond. Check your connection and retry.");
+    throw error;
+  }
+}
+
+type Progress=(message:string)=>void;
+export async function signIn(progress?:Progress) {
   const address = await walletAccess();
-  const response = await json(await fetch("/api/session/challenge", {
+  progress?.("Preparing your sign-in message…");
+  const response = await sessionJson("/api/session/challenge", {
     method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({address})
-  }));
+  });
   const challenge = checkedChallenge(response, window.location.origin, address);
+  progress?.("Review the free sign-in message in your wallet.");
   const signature = await walletSignMessage(challenge.message,address);
+  progress?.("Verifying your signature…");
   const selected = await walletState();
   if (selected.address !== address || selected.network !== "Testnet") throw new Error("The wallet account or network changed. Try again.");
-  await json(await fetch("/api/session/verify", {
+  await sessionJson("/api/session/verify", {
     method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({address,nonce:challenge.nonce,signature})
-  }));
+  });
   return address;
 }
 
 export async function hasSession(address:string){
-  return (await json(await fetch("/api/session",{headers:{"X-Wallet":address},cache:"no-store"}))).active===true;
+  return (await sessionJson("/api/session",{headers:{"X-Wallet":address},cache:"no-store"})).active===true;
 }
 
-export async function authenticated(address:string){
-  if(await walletAccess()!==address || (!await hasSession(address) && await signIn()!==address))
+export async function authenticated(address:string,progress?:Progress){
+  if(await walletAccess()!==address || (!await hasSession(address) && await signIn(progress)!==address))
     throw new Error("The wallet account changed. Reconnect.");
   return {"X-Wallet":address};
 }

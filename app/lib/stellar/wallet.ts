@@ -7,6 +7,7 @@ type UniversalProvider = InstanceType<typeof import("@walletconnect/universal-pr
 const passphrase = "Test SDF Network ; September 2015";
 const chain = "stellar:testnet";
 const modeKey = "twoseats-wallet-mode";
+export const varialAppLink="freighterwallet://wc-redirect";
 let providerPromise: Promise<UniversalProvider> | undefined;
 
 // Varial still injects its former provider name. This hint only selects the UI.
@@ -18,7 +19,7 @@ export function inVarialBrowser(): boolean {
 export function varialPairingLink(uri:string):string {
   // WalletConnect's Varial native redirect, with the WC v2 URI encoded once.
   if(!/^wc:[a-f0-9]{64}@2\?[^\s#]+$/.test(uri))return "";
-  return "freighterwallet://wc-redirect/wc?uri="+encodeURIComponent(uri);
+  return varialAppLink+"/wc?uri="+encodeURIComponent(uri);
 }
 
 async function mobileProvider() {
@@ -137,12 +138,50 @@ export async function walletAccess(): Promise<string> {
   throw new Error(state?.address ? "Switch to Stellar Testnet and try again." : "Connect a wallet, then try this action again.");
 }
 
+export type SigningPrompt={kind:"message"|"transaction";sent:boolean;cancel:()=>void};
+let signing=false;
+
+// A WalletConnect request does not bring the paired Android app to the foreground.
+// Keep the handoff separate from pairing. No signing payload is sent through the URL.
+export async function requestMobileSignature<T>(provider:UniversalProvider,account:string,
+  request:{method:"stellar_signMessage";params:{message:string}}|{method:"stellar_signXDR";params:{xdr:string}}):Promise<T>{
+  if(signing)throw new Error("Review the existing request in your wallet first.");
+  if(mobileAccount(provider)!==account)throw new Error("The wallet account changed. Reconnect.");
+  const topic=provider.session!.topic;
+  const kind=request.method==="stellar_signMessage"?"message":"transaction";
+  let stop:(error:Error)=>void;
+  const stopped=new Promise<never>((_,reject)=>{stop=reject;});
+  const cancel=()=>stop(new Error("Stopped waiting. Decline any old prompt in your wallet before retrying."));
+  const show=(sent:boolean)=>window.dispatchEvent(new CustomEvent<SigningPrompt>("twoseats-signing",{detail:{kind,sent,cancel}}));
+  const published=(event:{topic:string;chainId:string;request:{method:string}})=>{
+    if(event.topic===topic && event.chainId===chain && event.request.method===request.method)show(true);
+  };
+  const changed=()=>stop(new Error("Wallet session changed. Reconnect and try again."));
+  signing=true;
+  const timer=setTimeout(()=>stop(new Error("Wallet approval timed out. Decline any old prompt and reconnect.")),120000);
+  try{
+    provider.client.on("session_request_sent",published);
+    window.addEventListener("twoseats-wallet-changed",changed);
+    show(false);
+    const result=await Promise.race([provider.request<T>(request,chain),stopped]);
+    if(sessionStorage.getItem(modeKey)!=="mobile" || provider.session?.topic!==topic || mobileAccount(provider)!==account){
+      throw new Error("Wallet session changed. Review the request again.");
+    }
+    return result;
+  }finally{
+    clearTimeout(timer);
+    window.removeEventListener("twoseats-wallet-changed",changed);
+    provider.client.off("session_request_sent",published);
+    signing=false;
+    window.dispatchEvent(new CustomEvent("twoseats-signing",{detail:null}));
+  }
+}
+
 export async function walletSignMessage(message:string, account:string): Promise<string> {
   if(sessionStorage.getItem(modeKey)==="mobile") {
     const provider=await mobileProvider();
-    if(mobileAccount(provider)!==account) throw new Error("The wallet account changed. Reconnect.");
-    const response=await provider.request<{signature:string}>({method:"stellar_signMessage",params:{message}},chain);
-    if(mobileAccount(provider)!==account || !response.signature) throw new Error("The wallet did not sign as the selected account.");
+    const response=await requestMobileSignature<{signature:string}>(provider,account,{method:"stellar_signMessage",params:{message}});
+    if(!response.signature) throw new Error("The wallet did not sign the message.");
     return response.signature;
   }
   const {getAddress,getNetworkDetails,signMessage}=await import("@stellar/varial-sdk");
@@ -157,9 +196,8 @@ export async function walletSignMessage(message:string, account:string): Promise
 export async function walletSignTransaction(xdr:string, account:string): Promise<string> {
   if(sessionStorage.getItem(modeKey)==="mobile") {
     const provider=await mobileProvider();
-    if(mobileAccount(provider)!==account) throw new Error("The wallet account changed. Reconnect.");
-    const result=await provider.request<{signedXDR:string}>({method:"stellar_signXDR",params:{xdr}},chain);
-    if(mobileAccount(provider)!==account || !result.signedXDR) throw new Error("The wallet did not sign as the selected account.");
+    const result=await requestMobileSignature<{signedXDR:string}>(provider,account,{method:"stellar_signXDR",params:{xdr}});
+    if(!result.signedXDR) throw new Error("The wallet did not sign the transaction.");
     return result.signedXDR;
   }
   const {getAddress,getNetworkDetails,signTransaction}=await import("@stellar/varial-sdk");

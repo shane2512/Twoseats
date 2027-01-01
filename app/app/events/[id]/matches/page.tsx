@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useState } from "react";
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import { client, eventId } from "../../../../lib/stellar/v2-client";
-import {authenticated,hasSession,json} from "../../../../lib/stellar/session";
+import {authenticated,hasSession,json,sessionJson} from "../../../../lib/stellar/session";
 import {Screen,Action} from "../../../components/screen";
 import ShareEvent from "../../../components/share-event";
 import {useWallet} from "../../../components/wallet-badge";
@@ -64,7 +64,8 @@ function Suggestions({id}:{id:string}){
   const api="/api"+base;
   async function suggestions(){
     setMatches(undefined);
-    const result=await json(await fetch(api+"/matches",{cache:"no-store",headers:{"X-Wallet":address}}));
+    setStatus("Checking eligible attendees…");
+    const result=await sessionJson(api+"/matches",{cache:"no-store",headers:{"X-Wallet":address}});
     setMatches(result.matches);
     setStatus(result.matches.length?"":"No eligible attendees are available right now.");
   }
@@ -73,7 +74,9 @@ function Suggestions({id}:{id:string}){
     setBusy(true);setStatus("Checking your wallet session…");
     try{
       if(!prompt && !await hasSession(address)){setStatus("");return;}
-      const {profile}=await json(await fetch(api+"/profile",{cache:"no-store",headers:prompt?await authenticated(address):{"X-Wallet":address}}));
+      const headers=prompt?await authenticated(address,setStatus):{"X-Wallet":address};
+      setStatus("Opening your profile…");
+      const {profile}=await sessionJson(api+"/profile",{cache:"no-store",headers});
       setAlias(profile?.alias||"");setInterests(profile?.interests.join(", ")||"");setAvailability(profile?.availability||"");
       setOptedIn(!!profile?.optedIn);setSaved(!!profile?.optedIn);setLoaded(true);setStatus("");
       if(profile?.optedIn)await suggestions();
@@ -103,7 +106,8 @@ function Suggestions({id}:{id:string}){
         <h2>Profile & networking</h2>
         <p>Only opted-in, eligible members see suggestions. Choose shared interests to help find a conversation starter. Keep contact details private.</p>
         {network==="Wrong network"?<p role="alert">Select Stellar Testnet in your wallet.</p>:!loaded?<><p>Sign a free message to open your private profile. Signing in does not opt you in.</p>
-          <button disabled={busy} onClick={()=>void load(true)}>Sign in to find people</button>
+          <button disabled={busy} onClick={()=>void load(true)}>{busy?"Please wait…":"Sign in to find people"}</button>
+          <p role="status">{status}</p>
           <a href={base+"/join"}>Check membership</a></>:<>
           <label>Display name<input required value={alias} disabled={busy} onChange={e=>setAlias(e.target.value)} maxLength={50}/></label>
           <label>Interests · Separate with commas<input value={interests} disabled={busy} onChange={e=>setInterests(e.target.value)}/></label>
@@ -116,7 +120,7 @@ function Suggestions({id}:{id:string}){
             {saved && optedIn && <button className="quiet" disabled={busy} onClick={()=>void load(true)}>Refresh suggestions</button>}</div>
           <p>Leaving matching removes you from suggestions. Your public membership, invitations and vouchers stay on Testnet. You can join a different community at another event.</p>
         </>}
-        <p role="status">{status}</p>
+        {loaded && <p role="status">{status}</p>}
         <a href={base}>{saved?"Back to the event":"Skip networking"}</a>
         {matches?.length===0 && <ShareEvent path={base}/>}
       </section>
