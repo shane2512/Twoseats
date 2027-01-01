@@ -57,6 +57,7 @@ export async function submitPrepared<T>(
   if (network.passphrase !== TESTNET_PASSPHRASE) {
     throw new Error("The RPC did not report Stellar Testnet.");
   }
+  const latest = await server.getLatestLedger();
   const signed = TransactionBuilder.fromXdr(await sign(xdr, account), TESTNET_PASSPHRASE);
   const unsignedHash = unsigned.hash();
   const hash = hex(unsignedHash);
@@ -65,7 +66,6 @@ export async function submitPrepared<T>(
     throw new Error("The wallet returned an invalid signed transaction.");
   }
 
-  const latest = await server.getLatestLedger();
   const expiresAt = Number(unsigned.timeBounds?.maxTime || 0);
   const pending = Number.isSafeInteger(expiresAt) && expiresAt > 0
     ? {hash, firstLedger:latest.sequence, expiresAt}
@@ -86,6 +86,7 @@ export async function submitPrepared<T>(
   if (response.status === "TRY_AGAIN_LATER") return { hash, status: "UNKNOWN" as const };
   try {
     const result = await server.pollTransaction(hash, { attempts: 5, sleepStrategy: () => 1_500 });
+    if (result.txHash!==hash) return {hash,status:"UNKNOWN" as const};
     if (result.status === Api.GetTransactionStatus.SUCCESS) {
       return { hash, status: "CONFIRMED" as const, ledger: result.ledger, returnValue: result.returnValue };
     }
