@@ -49,3 +49,10 @@ Mobile Varial signing uses WalletConnect on stellar:testnet. The official path r
 - Use Vercel Hobby for the UI and a free Render API in Singapore. Route API requests through the frontend origin to preserve host-only Secure, HttpOnly, SameSite=Strict cookies. Keep the exact Origin check for writes. The service redirects UI visits to the canonical site.
 - [Render free web services](https://render.com/docs/free) discard local files on restart. Keep SQLite for local use and use an isolated free Postgres instance with external IP access disabled for the public site. Never connect an unrelated database. Expiry requires migration before 2027-01-30 15:58 UTC. No automatic paid upgrade.
 - Use only existing disposable accounts for validated authentication messages. No new on-chain transactions in this release. The WalletConnect SDK in this lockfile implements abortPairingAttempt as a no-op. Cancel pending UI work with an AbortSignal, expire the pairing topic and disconnect a late approval.
+
+## Phase 7 · 31 December 2026 and 1 January 2027
+
+- Shane excluded demo and submission preparation. Publish the authorized Phase 7 fixes and evidence on the existing main branch, excluding local specifications and untracked wallet files.
+- Reclaim only the approved expired disposable event and use a separate unfunded event for the membership check. Keep profiles from automated matching tests in isolated local storage. No new signing for the community navigation changes.
+- Keep closed communities in history. Removing metadata cannot revoke a Soroban membership. The deployed v2 contract permits an admin to reject a pending request only. A true exit would need new contract behavior, including guards against stale invitations and voucher reuse. Preserve all public records and show the off-chain opt-out explicitly.
+- Keep the deployed Wasm unchanged. Patch compatible dependencies and document outstanding host advisories in the [release audit](docs/phase7-audit.md).

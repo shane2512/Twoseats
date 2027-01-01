@@ -34,3 +34,7 @@ Shane approved the remaining design work. All 17 routes now share the landing de
 ## Phase 6 hosting migration
 
 The public [Testnet app](https://twoseats-shane2512.vercel.app) retains the separate v2 contract and Wasm. Local SQLite stays bound to loopback. Public storage starts with an isolated Render Postgres database bound to the production origin and v2 address. Only the published walkthrough event and its two approved community descriptions were copied through the authenticated metadata API after matching their contract hashes. No profiles, session tokens, signing credentials or v1 funds were migrated. Other historical listings may show IDs or unavailable descriptions. See [release checks](BUILD_REPORT.md#phase-6-public-testnet-release) for deployment identifiers, the database expiry and remaining gates.
+
+## Phase 7 verification
+
+The [audit](docs/phase7-audit.md) records hosted checks, the organizer refund and the unfunded v2 community check. The public API also received the verified descriptions for that event and two groups. Neither contract was replaced. No v1 balance or identity was reused for a v2 deposit. Community history uses ledger time and event state. Switching views preserves the original membership, metadata and voucher records. No database migration is required.

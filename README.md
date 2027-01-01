@@ -12,6 +12,14 @@ No hosting login is needed. To inspect an existing result without a wallet, open
 
 Vercel and Render build the `app` directory from [GitHub main](https://github.com/shane2512/Twoseats). Vercel forwards `/api` to Render. Public metadata and authenticated profiles use a separate Postgres database. Render can take time to wake after inactivity. **This database expires on 30 January 2027 at 15:58 UTC.** Arrange a private backup and migrate before then to retain off-chain data. See [Render free limits](https://render.com/docs/free) and [release checks](BUILD_REPORT.md#phase-6-public-testnet-release).
 
+## Testnet verification
+
+On 1 January 2027, ledgers 6552250–6552252 showed 20 test XLM held against 20 outstanding across 19 recently discovered events. This supersedes the previous day's snapshot. The community navigation update left the active budget untouched.
+
+The [Phase 7 audit](docs/phase7-audit.md) covers the current release, including the checks that still require people and a phone. The expired [event](https://twoseats-shane2512.vercel.app/events/a1a28b673ce944bd31fcf1c98952cf663b1192e2e0b8c75845b224074b0dcf5b) returned [3 test XLM](https://stellar.expert/explorer/testnet/tx/08559dd6427b1ecca7a21dbb1a10e4094e72ac7dc3f11434fa9a8eff3ace1bf7) to its organizer. The balance rose from 9,890.9476184 to 9,893.9467561 test XLM after the 0.0008623 fee. At ledgers 6542822–6542823, the 18 events found in recent history had zero outstanding and the v2 contract held zero native XLM.
+
+A [separate event](https://twoseats-shane2512.vercel.app/events/2e3faf64e6084217fb2caa8c9d7ff3e84f8b8562d4318e4ce69e55906f62c5d9) verified two approved communities and two memberships. It had no funding or voucher. [All nine transaction records](evidence/phase7-members.jsonl) are public.
+
 ## Local contract verification on Windows
 
 Install Git, Node 26.12.1 with npm 11.11.0, Rust 1.99.1 with the wasm32v1-none target, and [Stellar CLI 30.1.0](https://github.com/stellar/stellar-cli/releases/tag/v30.1.0). The commands below assume the verified CLI executable is at .tools/stellar.exe. On this workspace the working host toolchain is Windows GNU.
@@ -19,10 +27,15 @@ Install Git, Node 26.12.1 with npm 11.11.0, Rust 1.99.1 with the wasm32v1-none t
 ```powershell
 $env:RUSTUP_TOOLCHAIN = '1.99.1-x86_64-pc-windows-gnu'
 $env:CARGO_HOME = "$PWD\.tools\cargo"
-cargo test --lib --locked --manifest-path contract/Cargo.toml -j 3
-.\.tools\stellar.exe contract build --manifest-path contract/Cargo.toml --locked
-Get-FileHash contract/target/wasm32v1-none/release/twoseats.wasm -Algorithm SHA256
-npm.cmd --prefix app ci
+$env:CARGO_TARGET_DIR = "$PWD\.tools\v2-wasm-target"
+.\.tools\stellar.exe contract build --manifest-path contract-v2/Cargo.toml --locked
+$env:TWOSEATS_V2_WASM = "$env:CARGO_TARGET_DIR\wasm32v1-none\release\twoseats_v2.wasm"
+Get-FileHash $env:TWOSEATS_V2_WASM -Algorithm SHA256
+$env:CARGO_TARGET_DIR = "$PWD\contract\target"
+cargo test --lib --locked --manifest-path contract-v2/Cargo.toml -j 3
+$env:TWOSEATS_TEST_COMPILED = '1'
+cargo test --lib --locked --manifest-path contract-v2/Cargo.toml -j 3
+Remove-Item Env:TWOSEATS_TEST_COMPILED
 ```
 
 The native Testnet XLM contract is `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. The local tests use the Soroban host and its built-in native asset contract. See [BUILD_REPORT.md](BUILD_REPORT.md) for current evidence, commit history and release gates.
@@ -74,7 +87,9 @@ Refresh checks Testnet again. The local database keeps discovered public IDs acr
 
 ### Community onboarding
 
-Select **Register a community** on an event, enter a public name and review the Testnet fee. The organizer can inspect the registration inside Manage event. Once approved, the community dashboard provides a link and QR for the same URL, `/events/<event-id>/join?community=<community-id>`. A local URL works only on the computer hosting the app.
+Select **Create community** on an [active event](https://twoseats-shane2512.vercel.app/events#communities). Use **Copy registration link** to share the page with the admins. Each community needs its own admin wallet, separate from the organizer, vendor and attendees. Enter a public name and review the Testnet fee. The organizer can inspect the registration inside Manage event. Once approved, the community dashboard provides a link and QR for the same URL, `/events/<event-id>/join?community=<community-id>`. A local URL works only on the computer hosting the app.
+
+Each event has independent memberships. Open **My Communities → Past events** for previous groups. A pending request can be rejected by its admin. Approved memberships cannot be removed or switched within the event on this contract. **Networking settings → Save & leave matching** saves your profile with discovery off. Invitations and vouchers retain their original terms. Use a fresh event to start with empty lists.
 
 Open the invitation with the intended wallet. Sign the membership request and leave the page open for approval or return to the same link. The admin can approve selected requests after one review and a separate wallet signature per member. A failed or uncertain decision stops the queue. Refresh to reconcile before retrying. Find a seat keeps networking voluntary.
 
