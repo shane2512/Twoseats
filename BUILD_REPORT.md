@@ -10,8 +10,16 @@
 | 3 Functional frontend | PARTIAL, six-wallet laptop redemption verified, app reclaim and rejection checks deferred |
 | 4 Security and accessibility | PARTIAL, device and full browser verification pending |
 | 5 Inspiration redesign | PARTIAL, all 17 routes styled and checked in Chrome, signed and physical-device regression pending |
-| 6 Public release | [PARTIAL](#phase-6-public-testnet-release), [live site](https://twoseats-shane2512.vercel.app) and six signed sessions verified. Public transactions and physical phone pending |
-| 7 Final audit | [PARTIAL](#phase-7-release-checks-and-community-navigation), deployed. Human signing and independent phone checks remain. Demo and submission excluded. |
+| 6 Public release | [PARTIAL](#phase-6-public-testnet-release). Public receipt and six-account settlement verified. Independent phone and network checks remain open. |
+| 7 Final audit | [Audit complete with exceptions](docs/phase7-audit.md). Evidence and submission materials ready locally. Official window and eligibility unverified. No submission or new push. |
+
+### January 1 release audit and submission preparation
+
+[Video](https://youtu.be/reY_Gy3ZXXk) · [Demo runbook](DEMO_RUNBOOK.md) · [Entry copy](SUBMISSION.md) · [14 transactions and balances](docs/demo-transactions.md)
+
+Audited public revision `f79d99a`. [Tech Conference ’27](https://twoseats-shane2512.vercel.app/events/e6b5ab339e6d95a6a76e2e26884dada8eafbf532d1458d8e9b3d4bf2c7d14c72) settled one 20 test XLM [voucher](https://twoseats-shane2512.vercel.app/events/e6b5ab339e6d95a6a76e2e26884dada8eafbf532d1458d8e9b3d4bf2c7d14c72/receipts/b2011775029894876f05cb356181c99acfebf1b2a405c97406a8ad007113f3de) at [ledger 6553606](https://stellar.expert/explorer/testnet/tx/648bd7a709b96ffa175600d88117cc70257978f69a6d7d911cbb4aee8a009a62). Six distinct sources signed. The opposite invitation did not settle. The operation credited 200,000,000 stroops. The vendor paid 10,775 in fees. The 19-event reconciliation at 6555973–6555975 found zero outstanding and zero held. Two unsigned redemption simulations failed as expected. No funds were moved during this audit.
+
+Local commits `b0b6624` added the verifier and evidence, and `ad2789e` added the runbook and submission copy. The report commit can be identified with `git log -1 --format=%H --grep="^Record release audit, hosted receipt checks and submission limitations$"`. See the [audit](docs/phase7-audit.md) for deployments, commands, browser retries, advisory and secret-scan review and unresolved gates. This update supersedes earlier exclusions of submission preparation.
 
 The table below records the prior v1 project state at its earlier checkpoint.
 

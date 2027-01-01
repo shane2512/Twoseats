@@ -1,8 +1,24 @@
 # TwoSeats v2 release audit · 31 December 2026 – 1 January 2027
 
-**PARTIAL**. [Public Testnet site](https://twoseats-shane2512.vercel.app) · [Build report](../BUILD_REPORT.md) · [Migration](../MIGRATION_REPORT.md) · [Design notes](../DESIGN_NOTES.md)
+**Audit completed with exceptions.** [Public Testnet site](https://twoseats-shane2512.vercel.app) · [Build report](../BUILD_REPORT.md) · [Migration](../MIGRATION_REPORT.md) · [Design notes](../DESIGN_NOTES.md)
 
-Six signed public sessions passed. The Phase 7 writes verified one expiry refund and two community memberships. The January community update made no ledger writes. A new six-wallet settlement through the hosted UI and an independent phone remain unverified. Shane excluded demo and submission preparation.
+## Final review · January 1, 2027
+
+[Video](https://youtu.be/reY_Gy3ZXXk) · [Signed demo transactions](demo-transactions.md) · [Runbook](../DEMO_RUNBOOK.md) · [Submission copy](../SUBMISSION.md)
+
+The public application, contract and recorded settlement were audited without new signed writes, deployment or submission. The public GitHub main revision was `f79d99a4ced0f801f40ac623edd053e78e940d3e`. Vercel reported `dpl_45s2bp52XkmcYStXMUqeMp3bud8H` Ready. Render reported `dep-dcrlqu2fngtc73ec9e3g` live at that Git revision. Both health endpoints returned the correct Testnet network, contract ID and public origin. YouTube oEmbed returned the TwoSeats title and channel. Full playback and the precise uploaded narration are unverified.
+
+| Check | January 1 result |
+|---|---|
+| Contract | PASS. Locked Stellar build matched the deployed Wasm hash below. 19 tests in each v2 mode and 7 legacy tests passed. The targeted compiled one-time payout case passed separately. |
+| Settlement | PASS. `node app/tests/verify-demo.mjs` verified all 14 signed calls, including both invitations, memberships, acceptance and redemption. At ledger 6556072, unsigned vendor redemption simulations on the pending and spent IDs both returned contract error 10. |
+| Earlier evidence | PASS. Reran the deployment, profile, browser and event verifiers, six-role activity reads, 29 onboarding outcomes plus partial recovery, ten release receipts and escrow reconciliation. 19 discovered events, zero outstanding and zero held at 6555973–6555975. This supersedes the earlier funded snapshot. |
+| Application | PASS. Existing Node 26.12.1 installation. Lint, typecheck, unit suite, production build and isolated session and metadata HTTP tests passed. No reinstall or new signed profile walkthrough. |
+| Hosted UI | PASS with retries. Normal Chrome passed 16 screen routes, active registration and closed onboarding. The conference receipt showed Redeemed, Vendor paid, 20.0000000 test XLM and the correct explorer hash before and after reload at 1280 and 360 px over HTTPS with HTTP/1.1. Edge passed active Alpha onboarding, QR generation and cancellation at both widths over HTTP/1.1. Direct invitations took one click to wallet choice with no additional navigation. |
+| Transport | Intermittent failures remain. Normal Chrome and Edge landing loads, Chrome profile and closed invitation checks timed out initially. Chrome passed five landing sizes, static fallback and seven profile widths with `--disable-quic --disable-http2`. A DOM-ready diagnostic run timed out waiting for a QR. The standard active suite passed on Edge with the two transport flags. No certificate exceptions. |
+| Dependencies and secrets | npm audit returned zero. A new OSV query across 227 distinct registry package versions in both Rust locks matched the three advisories below. Neither normal Wasm tree includes those packages, checked with `cargo tree --locked --offline -e normal --target wasm32v1-none` per manifest. A redacted `gitleaks git --log-opts="--all" --redact` scan flagged one generic API key in `app/tests/profiles-live.cjs:13` at `47df708`. The value exactly matches the public event ID in the build report’s unauthorized-vendor proof. It is a test input, not a credential. No suppression added. |
+
+**Release decision.** Suitable for reviewing the documented Testnet demo. The deferred physical-device, rejection and independent-network checks remain open. The kit is ready for manual entry. No entry has been filed. The following sections retain earlier checks and reproduce their commands.
 
 ## Community navigation
 
@@ -20,7 +36,7 @@ The directory opens on active events. Select **Create community** directly on th
 | Genuine Testnet deployment | PASS for network, bytecode and transaction evidence. No real funds or paid services. Signatures establish authorization. They cannot prove identity, delivery or attendance. |
 | Voluntary networking and accessibility | PASS for shared interests and opt-out using live memberships in isolated storage, plus tested layout, keyboard, reduced motion and static fallback. NOT VERIFIED for a first-time user study, full assistive technology coverage or a physical phone. |
 | Product scope | PASS by review. One organizer, vendor, price and expiry per event. One voucher per attendee per event. |
-| Contest timing and eligibility | Excluded with submission preparation. No adoption or eligibility claim. |
+| Contest timing and eligibility | NOT VERIFIED. The [official rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) and detail page returned a human check. The [submission checklist](../SUBMISSION.md) records the conflicting dates and sources. |
 
 ## Release and ledger evidence
 

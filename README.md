@@ -4,6 +4,12 @@ TwoSeats is a Testnet event networking application. Two attendees from different
 
 The contract verifies authorization and transfers; it does not prove attendance or experience quality. Use Stellar Testnet only. Keep contact details private.
 
+## Tech Conference ’27 demo
+
+[Watch the three-minute pitch](https://youtu.be/reY_Gy3ZXXk) · [Open the public receipt](https://twoseats-shane2512.vercel.app/events/e6b5ab339e6d95a6a76e2e26884dada8eafbf532d1458d8e9b3d4bf2c7d14c72/receipts/b2011775029894876f05cb356181c99acfebf1b2a405c97406a8ad007113f3de) · [Verify the payout](https://stellar.expert/explorer/testnet/tx/648bd7a709b96ffa175600d88117cc70257978f69a6d7d911cbb4aee8a009a62) · [Demo runbook](DEMO_RUNBOOK.md)
+
+On January 1, six Testnet accounts signed [14 verified transactions](docs/demo-transactions.md) across Alpha and Beta. One invitation was accepted, and the designated vendor received 20 test XLM before the network fee. The reverse proposal remained pending. After installing app dependencies, run `npm.cmd --prefix app run test:unit` then `node app/tests/verify-demo.mjs` while Testnet history remains available. Both checks work without a wallet.
+
 ## Public Testnet site
 
 [Open TwoSeats](https://twoseats-shane2512.vercel.app) · [Find an event](https://twoseats-shane2512.vercel.app/events) · [Create an event](https://twoseats-shane2512.vercel.app/events/new) · [API health](https://twoseats-shane2512.vercel.app/api/health)
@@ -42,7 +48,7 @@ The native Testnet XLM contract is `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RM
 
 ## Live evidence
 
-Public HTTPS and signed server sessions for six disposable Testnet accounts have been verified. A fresh public six-wallet transaction flow and a physical phone handoff remain **NOT VERIFIED**.
+Public HTTPS, six signed sessions, the conference settlement and receipt reload were verified. The ledger cannot identify which browser signed each action. An uninterrupted independent-device walkthrough, wallet rejection and phone handoff remain **NOT VERIFIED**. See the [release audit](docs/phase7-audit.md).
 
 The typed client can be checked with `app/node_modules/.bin/tsc.cmd --project app/tsconfig.json`. The source binding comes from the compiled contract interface. Live CLI proof uses disposable Testnet accounts in the operating system credential store. Human wallet signatures use Varial on Testnet.
 
