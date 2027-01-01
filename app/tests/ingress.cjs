@@ -19,3 +19,19 @@ a.set("x-two-client","a".repeat(64));
 assert.throws(()=>read(a));
 assert.equal(identity(a,"challenge",payload,"http://127.0.0.1:3000"),"loopback");
 console.log("Ingress origin, age, body, IP group and untrusted direct request passed");
+
+(async()=>{
+ process.env.TWOSEATS_BACKEND_URL="https://example.onrender.com";
+ delete process.env.TWOSEATS_ORIGIN;
+ const {default:config}=await import("../next.config.mjs");
+ const {match}=require("next/dist/compiled/path-to-regexp");
+ const [proxy]=(await config.rewrites()).beforeFiles;
+ const forwards=match(proxy.source);
+ assert(!forwards("/api/session/challenge"));
+ assert(!forwards("/api/session/verify"));
+ assert(forwards("/api/session"));
+ assert(forwards("/api/events/abc/matches"));
+ assert.equal(config.poweredByHeader,false);
+ const rules=await config.headers();
+ assert(rules[0].headers.some(h=>h.key==="Content-Security-Policy" && h.value.includes("frame-ancestors 'none'")));
+})();

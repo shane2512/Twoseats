@@ -18,6 +18,11 @@ global.localStorage={getItem:k=>memory.get(k)??null,removeItem:k=>memory.delete(
   .addOperation(new Contract(d.contract).call("fund_event",nativeToScVal(Buffer.from(d.event,"hex")),nativeToScVal(1n,{type:"i128"}))).setTimeout(60).build();
  const data=tx.toXDR(),op=intent(data,a),key=pendingKey(a,op.key);
  const raw=encode(data,a,op.key,{...op,firstLedger:10});
+ const {send}=require("../.test-build/stellar/tracked.js");
+ await navigator.locks.request(key,async()=>{
+   await assert.rejects(send(null,a,op.key),/Another transaction/);
+ });
+ assert.equal(memory.size,0);
  const check=ack=>recover(a,op.key,ack);
  let called=0;
  const ack=async()=>{called++};
