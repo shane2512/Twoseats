@@ -8,7 +8,8 @@ const { Client } = require("../.test-build/stellar/v2/client.js");
 const { submitPrepared, TESTNET_PASSPHRASE, TESTNET_RPC, TESTNET_XLM } = require("../.test-build/stellar/client.js");
 const [contractId, configDir] = process.argv.slice(2);
 assert(contractId && configDir);
-const onboarding = process.argv[4] === "--onboarding";
+const hardening = process.argv[4] === "--hardening";
+const onboarding = hardening || process.argv[4] === "--onboarding";
 const rpc = new Server(TESTNET_RPC, { timeout: 15_000 });
 const roles = ["provider", "vendor", "club-a", "club-b", "learner-a", "learner-b"];
 const alias = role => "twoseats-proof-" + role;
@@ -93,23 +94,34 @@ async function setup(event, funded = true, pool = 30_000_000n, names) {
   }
   log({communities:ids.map(hex)});
 }
-async function pair(event) {
+async function pair(event, fundAfterProposal=false) {
   const args={event_id:event.id,a:keys["learner-a"],b:keys["learner-b"],nonce:1n,expiry:event.expiry};
   const id=(await write("propose","learner-a","propose_pair",args)).value;
   log({pair:hex(id),voucher:hex(id)});
   await reject("unilateral redeem","vendor","redeem",{event_id:event.id,voucher_id:id},10);
   assert.equal((await read("read_event",{event_id:event.id})).reserved,0n);
+  if(fundAfterProposal){
+    await reject("insufficient pool","learner-b","accept_pair",{event_id:event.id,pair_id:id},8);
+    await write("fund pool","provider","fund_event",{event_id:event.id,amount:10_000_000n});
+  }
   await write("accept","learner-b","accept_pair",{event_id:event.id,pair_id:id});
   await reject("duplicate acceptance","learner-b","accept_pair",{event_id:event.id,pair_id:id},10);
   return id;
 }
 async function main() {
+  if(hardening){
+    const demo=require("../../evidence/tech-conference-27.json");
+    assert.equal(contractId,demo.contract);
+    assert.equal(process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID,demo.contract);
+    assert.equal(process.env.NEXT_PUBLIC_TWOSEATS_V2_WASM_HASH,demo.wasm);
+    await require("../.test-build/stellar/v2-client.js").verifyV2Deployment();
+  }
   assert.equal((await rpc.getNetwork()).passphrase,TESTNET_PASSPHRASE);
   assert.equal(new Set(Object.values(keys)).size,6);
   log({network:TESTNET_PASSPHRASE,contractId,keys});
   const event=await makeEvent("v2 settlement",3600n);
-  await setup(event,true,onboarding?10_000_000n:30_000_000n);
-  const id=await pair(event);
+  await setup(event,!hardening,onboarding?10_000_000n:30_000_000n);
+  const id=await pair(event,hardening);
   const before=await balance(keys.vendor);
   const redemption=await write("vendor redeem","vendor","redeem",{event_id:event.id,voucher_id:id});
   const after=await balance(keys.vendor);
@@ -269,6 +281,6 @@ async function membershipOnly(){
   assert.equal(state.vendor,keys.vendor);
   log({eventId:hex(event.id),funded:state.funded,outcome:"PASS"});
 }
-assert([undefined,"--partial","--onboarding","--negative","--insufficient","--cleanup","--wrong-vendor","--membership-only"].includes(process.argv[4]),"Unrecognized proof mode.");
+assert([undefined,"--hardening","--partial","--onboarding","--negative","--insufficient","--cleanup","--wrong-vendor","--membership-only"].includes(process.argv[4]),"Unrecognized proof mode.");
 const run = process.argv[4] === "--partial" ? partial : process.argv[4] === "--negative" ? negative : process.argv[4] === "--insufficient" ? insufficient : process.argv[4] === "--cleanup" ? cleanup : process.argv[4] === "--wrong-vendor" ? wrongVendor : main;
 (process.argv[4]==="--membership-only"?membershipOnly:run)().catch(error=>{console.error(error);process.exitCode=1});
