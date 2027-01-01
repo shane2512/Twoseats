@@ -1,8 +1,20 @@
 const assert=require("node:assert/strict");
-const {connectMobile,walletAccess,walletState}=require("../.test-build/stellar/wallet.js");
+const {connectMobile,inVarialBrowser,varialPairingLink,walletAccess,walletState}=require("../.test-build/stellar/wallet.js");
 (async()=>{
  global.window={location:{protocol:"http:",origin:"http://localhost"},dispatchEvent(){}};
  global.sessionStorage={getItem:()=>null};
+ assert.equal(inVarialBrowser(),false);
+ window.stellar={platform:"mobile",provider:"other"};
+ assert.equal(inVarialBrowser(),false);
+ window.stellar.provider="freighter";
+ assert.equal(inVarialBrowser(),true);
+ const uri="wc:"+"a".repeat(64)+"@2?relay-protocol=irn&symKey=fixture&expiryTimestamp=123";
+ const handoff=new URL(varialPairingLink(uri));
+ assert.equal(handoff.protocol,"freighterwallet:");
+ assert.equal(handoff.host,"wc-redirect");
+ assert.equal(handoff.pathname,"/wc");
+ assert.deepEqual([...handoff.searchParams],[["uri",uri]]);
+ for(const invalid of ["","https://example.org",uri+"#other",uri.replace("@2","@1")])assert.equal(varialPairingLink(invalid),"");
  let prompts=0;
  window.dispatchEvent=e=>{if(e.type==="twoseats-connect")prompts++;};
  assert.deepEqual(await walletState(),{address:"",network:""});

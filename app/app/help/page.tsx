@@ -36,7 +36,8 @@ export default function Help(){
       <aside className="panel stack" id="testnet">
         <span className="tag">Stellar Testnet</span>
         <h2>Wallet & fees</h2>
-        <p>Choose Connect wallet, then Browser wallet for the Varial extension or Mobile wallet for WalletConnect over HTTPS. Select Testnet. Never share your recovery phrase or private key.</p>
+        <p>In Varial, select Testnet. On your phone choose Connect wallet → Mobile wallet → Open Varial. Verify the site and account before approving. Return to this tab to continue.</p>
+        <p>If the app doesn’t open, copy the connection link and paste it into Varial’s QR scanner. On a computer, use Browser wallet for the extension or scan the Mobile wallet code with your phone. Never share pairing links, recovery phrases or private keys.</p>
         <p>Test XLM has no cash value. Use Friendbot in Stellar Lab to fund a Testnet account with its public address. Attendees pay no service price. Transactions can incur network fees.</p>
         <a href="https://developers.stellar.org/docs/networks/index">Stellar’s Testnet funding guide ↗</a>
         <h3 className="ruled">Waiting for confirmation?</h3>

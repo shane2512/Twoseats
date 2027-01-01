@@ -117,7 +117,15 @@ try{
         await page.getByRole("button",{name:/Mobile wallet/}).click();
         if(page.url().startsWith("https://")){
           await page.getByAltText("WalletConnect pairing code").waitFor({timeout:30000});
+          const launch=page.getByRole("link",{name:"Open Varial"});
+          await launch.waitFor();
+          assert.ok(await launch.evaluate(a=>{
+            const link=new URL(a.href);
+            return link.protocol==="freighterwallet:" && link.host==="wc-redirect" && link.pathname==="/wc" &&
+              /^wc:[a-f0-9]{64}@2\?/.test(link.searchParams.get("uri")) && a.referrerPolicy==="no-referrer";
+          }),"Missing Varial handoff");
           await page.getByRole("button",{name:"Cancel connection"}).click();
+          await launch.waitFor({state:"detached"});
           await page.waitForFunction(()=>!document.querySelector('[alt="WalletConnect pairing code"]'));
         } else await page.getByRole("dialog").getByText(/HTTPS/).waitFor();
         await page.getByRole("button",{name:/Browser wallet/}).click();

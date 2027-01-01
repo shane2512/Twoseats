@@ -9,6 +9,18 @@ const chain = "stellar:testnet";
 const modeKey = "twoseats-wallet-mode";
 let providerPromise: Promise<UniversalProvider> | undefined;
 
+// Varial still injects its former provider name. This hint only selects the UI.
+export function inVarialBrowser(): boolean {
+  const marker=(window as Window & {stellar?:{provider?:string;platform?:string}}).stellar;
+  return marker?.platform==="mobile" && marker.provider==="freighter";
+}
+
+export function varialPairingLink(uri:string):string {
+  // WalletConnect's Varial native redirect, with the WC v2 URI encoded once.
+  if(!/^wc:[a-f0-9]{64}@2\?[^\s#]+$/.test(uri))return "";
+  return "freighterwallet://wc-redirect/wc?uri="+encodeURIComponent(uri);
+}
+
 async function mobileProvider() {
   const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
   if (!projectId) throw new Error("Mobile wallet connection is not configured.");
@@ -20,10 +32,12 @@ async function mobileProvider() {
         logger:"silent",
         metadata:{name:"TwoSeats",description:"Voluntary event introductions on Stellar Testnet",url:window.location.origin,icons:[]},
       });
-      provider.on("session_delete",()=>{
+      const clearSession=()=>{
         if(sessionStorage.getItem(modeKey)==="mobile") sessionStorage.removeItem(modeKey);
         window.dispatchEvent(new Event("twoseats-wallet-changed"));
-      });
+      };
+      provider.on("session_delete",clearSession);
+      provider.on("session_expire",clearSession);
       provider.on("session_update",()=>window.dispatchEvent(new Event("twoseats-wallet-changed")));
       return provider;
     }).catch(error=>{providerPromise=undefined; throw error;});
