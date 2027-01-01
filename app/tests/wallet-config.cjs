@@ -1,6 +1,14 @@
 const assert=require("node:assert/strict");
-const {connectMobile,inVarialBrowser,varialPairingLink,walletAccess,walletState,requestMobileSignature}=require("../.test-build/stellar/wallet.js");
+const {walletView,connectMobile,inVarialBrowser,varialPairingLink,walletAccess,walletState,requestMobileSignature}=require("../.test-build/stellar/wallet.js");
 (async()=>{
+ const anonymous={address:"",network:"",revision:0};
+ const first=walletView(anonymous,{address:"A",network:"Testnet"});
+ assert.equal(first.revision,0);
+ assert.equal(walletView(first,first),first);
+ const second=walletView(first,{address:"B",network:"Testnet"});
+ assert.equal(second.revision,1);
+ assert.equal(walletView(second,anonymous).revision,2);
+ assert.equal(walletView(second,{address:"B",network:"Wrong network"}).revision,2);
  global.window={location:{protocol:"http:",origin:"http://localhost"},dispatchEvent(){}};
  global.sessionStorage={getItem:()=>null};
  assert.equal(inVarialBrowser(),false);

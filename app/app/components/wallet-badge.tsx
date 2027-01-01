@@ -3,7 +3,7 @@
 import { Fragment, createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {PendingRecords} from "./pending-records";
 import QRCode from "qrcode";
-import { connectDesktop, connectMobile, disconnectWallet, inVarialBrowser, type SigningPrompt, varialAppLink, varialPairingLink, walletState } from "../../lib/stellar/wallet";
+import { connectDesktop, connectMobile, disconnectWallet, inVarialBrowser, type SigningPrompt, varialAppLink, varialPairingLink, walletState, walletView } from "../../lib/stellar/wallet";
 
 const Wallet = createContext({address:"",network:"",open:()=>{}});
 export const useWallet = ()=>useContext(Wallet);
@@ -52,8 +52,7 @@ export default function WalletProvider({children}:{children:ReactNode}) {
   function cancelPairing(){pairing.current?.abort(new Error("Mobile wallet connection cancelled."));}
   const [inApp,setInApp]=useState(false);
   function open(){setInApp(inVarialBrowser());dialog.current?.showModal();}
-  const [address,setAddress]=useState("");
-  const [network,setNetwork]=useState("");
+  const [{address,network,revision:view},setSelection]=useState({address:"",network:"",revision:0});
   const [message,setMessage]=useState("");
   const [uri,setUri]=useState("");
   const [qr,setQr]=useState("");
@@ -64,7 +63,7 @@ export default function WalletProvider({children}:{children:ReactNode}) {
     const ticket=++revision.current;
     const state=await walletState().catch(()=>({address:"",network:""}));
     if(ticket!==revision.current)return;
-    setAddress(state.address);setNetwork(state.network);
+    setSelection(previous=>walletView(previous,state));
   }
   useEffect(()=>{
     const update=()=>void refresh();
@@ -111,13 +110,13 @@ export default function WalletProvider({children}:{children:ReactNode}) {
       const response=await fetch("/api/session",{method:"DELETE"}).catch(()=>undefined);
       await disconnectWallet();
       revision.current++;
-      setAddress(""); setNetwork("");
+      setSelection(previous=>walletView(previous,{address:"",network:""}));
       setMessage(response?.ok ? "Wallet disconnected." : "Wallet disconnected, but the server session could not be cleared.");
     } catch(error){setMessage(error instanceof Error?error.message:"Could not disconnect wallet.");}
     finally {setBusy(false);}
   }
   return <Wallet.Provider value={{address,network,open}}>
-    <Fragment key={network+":"+address}>{children}</Fragment>
+    <Fragment key={view}>{children}</Fragment>
     <SigningDialog/>
     <dialog className="wallet" aria-labelledby="wallet-title" ref={dialog} data-lenis-prevent=""
       onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close();}}

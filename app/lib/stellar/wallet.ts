@@ -120,6 +120,13 @@ export async function connectDesktop(): Promise<string> {
   return access.address;
 }
 
+type Selection={address:string;network:string};
+// Keep an unsigned form across first connection. Drop account-bound state on any later switch.
+export function walletView(previous:Selection & {revision:number},next:Selection){
+  if(previous.address===next.address && previous.network===next.network)return previous;
+  return {...next,revision:previous.revision+(previous.address?1:0)};
+}
+
 export async function walletState(): Promise<{address:string;network:string}> {
   const mode=sessionStorage.getItem(modeKey);
   if(!mode)return {address:"",network:""};
