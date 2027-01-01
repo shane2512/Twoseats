@@ -1,5 +1,5 @@
 import {forward,identity} from "../../../../lib/server/ingress";
-import {SignInLimit,limited,budget} from "../../../../lib/server/auth";
+import {limited,budget} from "../../../../lib/server/auth";
 import { cookies } from "next/headers";
 import { assertOrigin, jsonBody, services } from "../../../../lib/server/services";
 
@@ -22,7 +22,6 @@ export async function POST(request: Request) {
     });
     return Response.json({address:body.address}, {headers:{"Cache-Control":"no-store"}});
   } catch (error) {
-    if(error instanceof SignInLimit)return limited(error);
-    return Response.json({error:"Wallet verification failed."}, {status:401, headers:{"Cache-Control":"no-store"}});
+    return limited(error) ?? Response.json({error:"Wallet verification failed."}, {status:401, headers:{"Cache-Control":"no-store"}});
   }
 }

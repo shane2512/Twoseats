@@ -11,12 +11,16 @@ function digest(value: string) {
 }
 
 export class SignInLimit extends Error {
+  readonly name="SignInLimit";
   constructor(readonly seconds:number) {
     super("Too many sign-in requests. Wait "+seconds+" seconds, then try again.");
   }
 }
 
-export function limited(error:SignInLimit) {
+export function limited(error:unknown) {
+  // Next route bundles can share the service without sharing its class identity.
+  if(!(error instanceof Error) || error.name!=="SignInLimit" || !("seconds" in error) || !Number.isSafeInteger(error.seconds))return;
+
   return Response.json({error:error.message},{status:429,headers:{
     "Retry-After":String(error.seconds),"Cache-Control":"no-store"
   }});

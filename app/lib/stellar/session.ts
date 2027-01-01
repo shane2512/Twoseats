@@ -10,7 +10,12 @@ export async function json(response: Response) {
 export async function sessionJson(path:string,init:RequestInit){
   const signal=AbortSignal.timeout(30000);
   try {
-    return await json(await fetch(path,{...init,signal}));
+    const response=await fetch(path,{...init,signal});
+    if(response.status===429){
+      const seconds=Number(response.headers.get("Retry-After"))||60;
+      throw new Error("Sign-in is busy. Wait "+seconds+" seconds, then try again in this tab. No transaction was sent.");
+    }
+    return await json(response);
   } catch(error) {
     if(signal.aborted)throw new Error("TwoSeats took too long to respond. Check your connection and retry.");
     throw error;

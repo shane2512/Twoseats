@@ -12,6 +12,11 @@ const request = (path, body, origin=base) => fetch(base+path,{method:"POST",head
  const signature=Buffer.from(address.signMessage(data.message)).toString("base64");
  const login=await request("/api/session/verify",{address:address.publicKey(),nonce:data.nonce,signature});
  assert.equal(login.status,200);
+ for(let i=0;i<4;i++)assert.equal((await request("/api/session/challenge",{address:address.publicKey()})).status,200);
+ const busy=await request("/api/session/challenge",{address:address.publicKey()});
+ assert.equal(busy.status,429);
+ assert.ok(Number(busy.headers.get("retry-after"))>0);
+ assert.match((await busy.json()).error,/seconds/);
  const cookie=login.headers.get("set-cookie");
  assert(cookie.includes("HttpOnly") && cookie.includes("SameSite=strict"));
  const replay=await request("/api/session/verify",{address:address.publicKey(),nonce:data.nonce,signature});
