@@ -10,6 +10,7 @@ import {Action,Screen} from "../../../../components/screen";
 import ShareEvent from "../../../../components/share-event";
 import {useWallet} from "../../../../components/wallet-badge";
 import {useOnboarding} from "../../../../components/use-onboarding";
+import {exists} from "../../../../../lib/stellar/tracked";
 import TransactionAction from "../../../../components/transaction-action";
 
 export default function RegisterCommunity({params}:{params:Promise<{id:string}>}){
@@ -19,7 +20,7 @@ export default function RegisterCommunity({params}:{params:Promise<{id:string}>}
   const {data,error,refresh}=useOnboarding(id);
   const key="community:"+id+":"+address;
   const [recovery,setRecovery]=useState("");
-  useEffect(()=>{if(address && localStorage.getItem(key))setRecovery(key);},[address,key]);
+  useEffect(()=>{if(address && exists(address,key))setRecovery(key);},[address,key]);
   const base="/events/"+id;
   const valid=!!name.trim() && !/[\u0000-\u001f\u007f]/u.test(name);
   const prepare=useCallback(async(account:string)=>{

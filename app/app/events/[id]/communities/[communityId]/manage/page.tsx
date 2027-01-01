@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import {StrKey} from "@stellar/stellar-sdk";
 import {authenticated,hasSession,json} from "../../../../../../lib/stellar/session";
 import {hex,invitePath,membership} from "../../../../../../lib/stellar/onboarding";
-import {executeQueue,pendingKey,recoverDecision,reviewDecision,submitDecision,type Decision,type Scope,type Result} from "../../../../../../lib/stellar/approvals";
+import {executeQueue,pendingDecision,recoverDecision,reviewDecision,submitDecision,type Decision,type Scope,type Result} from "../../../../../../lib/stellar/approvals";
 import {Screen,Action} from "../../../../../components/screen";
 import {useWallet} from "../../../../../components/wallet-badge";
 import {useOnboarding} from "../../../../../components/use-onboarding";
@@ -85,7 +85,7 @@ function Requests({scope,closed}:{scope:Scope;closed:boolean}){
     setBusy(true);setStatus("");
     try{await task();}
     catch(e){setStatus(e instanceof Error?e.message:"Could not verify requests. Retry.");}
-    finally{setBusy(false);setBlocked(!!localStorage.getItem(pendingKey(scope)));}
+    finally{setBusy(false);setBlocked(!!pendingDecision(scope));}
   }
   async function load(prompt:boolean){
     setReview([]);

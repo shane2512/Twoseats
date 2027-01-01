@@ -1,16 +1,16 @@
 import {Transaction,TransactionBuilder} from "@stellar/stellar-sdk";
-import {Api,Server} from "@stellar/stellar-sdk/rpc";
-import {submitPrepared,TESTNET_PASSPHRASE,TESTNET_RPC} from "./client.js";
+
+import {TESTNET_PASSPHRASE} from "./client.js";
 import {hex,membership} from "./onboarding.js";
-import {parsePending,safelyExpired} from "./pending.js";
+import {pendingKey,prefix,recover,send} from "./tracked.js";
 import {client,eventId,verifyV2Deployment} from "./v2-client.js";
-import {walletAccess,walletSignTransaction} from "./wallet.js";
+import {walletAccess} from "./wallet.js";
 
 export type Scope={id:string;group:string;admin:string};
 export type Decision={address:string;approve:boolean;fee:string};
 export type Result={message:string;hash?:string;done?:boolean;pending?:boolean};
 
-export function pendingKey(scope:Scope){
+function legacy(scope:Scope){
   return ["members",scope.id,scope.group,scope.admin].join(":");
 }
 
@@ -44,38 +44,33 @@ async function verified(scope:Scope,item:Decision,hash:string):Promise<Result>{
   return {done:true,hash,message:item.approve?"Approved":"Rejected"};
 }
 
+export function pendingDecision(scope:Scope){
+  const base=legacy(scope);
+  if(localStorage.getItem(base)!==null)return base;
+  const start=pendingKey(scope.admin,base+":");
+  return Object.keys(localStorage).find(key=>key.startsWith(start))?.slice(prefix(scope.admin).length);
+}
+
 export async function recoverDecision(scope:Scope){
-  const key=pendingKey(scope);
-  const raw=localStorage.getItem(key);
-  if(!raw)return;
-  const {item,hash,pending}=JSON.parse(raw);
-  if(!/^[a-f0-9]{64}$/.test(hash) || typeof item?.address!=="string" || typeof item.approve!=="boolean")throw new Error("Invalid saved transaction. Check the ledger before continuing.");
-  const result=await new Server(TESTNET_RPC,{timeout:10000}).getTransaction(hash);
-  const record=parsePending(JSON.stringify(pending));
-  let state:Result;
-  if(result.status===Api.GetTransactionStatus.SUCCESS)state=await verified(scope,item,hash);
-  else if(result.status===Api.GetTransactionStatus.FAILED || (record && safelyExpired(record,result)))
-    state={hash,message:"Failed or expired. Review the request again."};
-  else return {address:item.address,state:{pending:true,hash,message:"Waiting for ledger confirmation."} as Result};
-  if(localStorage.getItem(key)===raw)localStorage.removeItem(key);
-  return {address:item.address as string,state};
+  const key=pendingDecision(scope);
+  if(!key)return;
+  if(key===legacy(scope))throw Error("Older admin decision saved. Verify its original transaction manually before signing again.");
+  const [, , , ,method,address]=key.split(":");
+  const item={address,approve:method==="approve_member",fee:"0"};
+  const result=await recover(scope.admin,key,async hash=>{
+    if(!(await verified(scope,item,hash)).done)throw Error("Membership changed.");
+  });
+  if(result)return {address,state:result};
 }
 
 export async function submitDecision(scope:Scope,item:Decision):Promise<Result>{
-  const key=pendingKey(scope);
-  if(localStorage.getItem(key))throw new Error("Check the pending transaction first.");
+  if(pendingDecision(scope))throw new Error("Check the pending transaction first.");
   const {tx,fee}=await prepare(scope,item.address,item.approve);
   checkFee(fee,item.fee);
-  const result=await submitPrepared(tx,scope.admin,walletSignTransaction,(hash,pending)=>{
-    if(localStorage.getItem(key))throw new Error("Another transaction is pending.");
-    localStorage.setItem(key,JSON.stringify({item,hash,pending}));
+  const key=[legacy(scope),item.approve?"approve_member":"reject_member",item.address].join(":");
+  return send(tx,scope.admin,key,()=>{},async hash=>{
+    if(!(await verified(scope,item,hash)).done)throw Error("Membership changed.");
   });
-  const hash=result.hash;
-  if(result.status==="UNKNOWN")return {hash,message:"Not yet confirmed. Recheck before continuing.",pending:true};
-  const saved=localStorage.getItem(key);
-  const state=result.status==="CONFIRMED"?await verified(scope,item,hash):{hash,message:"Transaction failed. Review and retry."};
-  if(saved && JSON.parse(saved).hash===hash && localStorage.getItem(key)===saved)localStorage.removeItem(key);
-  return state;
 }
 
 // A declined signature or uncertain ledger result stops all further wallet prompts.

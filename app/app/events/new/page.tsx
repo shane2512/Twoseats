@@ -6,11 +6,13 @@ import { StrKey, Transaction, TransactionBuilder, scValToNative } from "@stellar
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
 import { signIn, json } from "../../../lib/stellar/session";
 import { Client } from "../../../lib/stellar/v2/client";
-import { parsePending, safelyExpired } from "../../../lib/stellar/pending";
+import {createKey} from "../../../lib/stellar/recovery";
+import {recover,send,exists} from "../../../lib/stellar/tracked";
+import {useWallet} from "../../components/wallet-badge";
 import { verifyV2Deployment } from "../../../lib/stellar/v2-client";
 import { eventMetadata, metadataHash } from "../../../lib/metadata";
-import { TESTNET_PASSPHRASE, TESTNET_RPC, submitPrepared } from "../../../lib/stellar/client";
-import { walletSignTransaction } from "../../../lib/stellar/wallet";
+import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../../lib/stellar/client";
+
 
 const contractId = process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID || "";
 const maxStroops = 9_223_372_036_854_775_807n;
@@ -41,40 +43,26 @@ export default function NewEvent() {
   const [link,setLink] = useState("");
   const [busy,setBusy] = useState(false);
 
-  useEffect(() => {
-    const saved = localStorage.getItem("twoseats-pending-event");
-    if (!saved) return;
-    const record = parsePending(saved);
-    const pending = record?.hash || (/^[a-f0-9]{64}$/.test(saved) ? saved : "");
-    if (!pending) return;
-    setHash(pending);
-    setStatus("Checking the previous transaction before another attempt.");
-    void (async () => {
-      try {
-        const result = await new Server(TESTNET_RPC, {timeout:10000}).getTransaction(pending);
-        if (result.status === Api.GetTransactionStatus.SUCCESS && result.returnValue) {
-          const id = scValToNative(result.returnValue) as Uint8Array;
-          const client = new Client({contractId, networkPassphrase:TESTNET_PASSPHRASE, rpcUrl:TESTNET_RPC});
-          (await client.read_event({event_id:id})).result.unwrap();
-          setLink("/events/" + Array.from(id, byte => byte.toString(16).padStart(2,"0")).join(""));
-          localStorage.removeItem("twoseats-pending-event");
-          setStatus("Previous event confirmed on ledger " + result.ledger + ".");
-        } else if (result.status === Api.GetTransactionStatus.FAILED) {
-          localStorage.removeItem("twoseats-pending-event");
-          setHash("");
-          setStatus("The previous transaction failed. You can prepare a new one.");
-        } else if (record && safelyExpired(record,result)) {
-          localStorage.removeItem("twoseats-pending-event");
-          setHash("");
-          setStatus("The previous transaction expired without being recorded. You can prepare a new event.");
-        } else {
-          setStatus("The previous transaction is not yet confirmed. Check the explorer before retrying.");
-        }
-      } catch {
-        setStatus("Unable to check the previous transaction. Try again after reconnecting.");
-      }
-    })();
-  }, []);
+  const {address,network}=useWallet();
+  const [blocked,setBlocked]=useState(false);
+  useEffect(()=>{
+    if(!address || network!=="Testnet")return;
+    let live=true;
+    void recover(address,createKey,async (_,value)=>{
+      if(!value)throw Error("Missing event ID.");
+      const id=scValToNative(value) as Uint8Array;
+      const chain=new Client({contractId,networkPassphrase:TESTNET_PASSPHRASE,rpcUrl:TESTNET_RPC});
+      const event=(await chain.read_event({event_id:id})).result.unwrap();
+      if(!live || event.organizer!==address)throw Error("Check organizer.");
+      setLink("/events/"+Array.from(id,b=>b.toString(16).padStart(2,"0")).join(""));
+    }).then(result=>{
+      if(!live || !result)return;
+      setStatus(result.message);setBlocked(!!result.pending);
+      if(result.done || result.pending)setHash(result.hash||"");
+      if(result.link)setLink(result.link);
+    }).catch(()=>{if(live){setBlocked(true);setStatus("Keep the saved event record and check the original hash before continuing.");}});
+    return ()=>{live=false;};
+  },[address,network]);
   async function prepare() {
     setBusy(true);
     setStatus("Checking details. Review the wallet sign-in message to save public information.");
@@ -87,6 +75,7 @@ export default function NewEvent() {
       const terms = eventMetadata({title,description,opensAt:String(Math.floor(startMs/1000)),expiresAt:String(Math.floor(endMs/1000))});
       const priceStroops = amount(price);
       const organizer = await signIn();
+      if(exists(organizer,createKey))throw Error("Check the previous event first.");
       if (organizer === vendor.trim()) throw new Error("Organizer and vendor wallets must differ.");
       const latest = await new Server(TESTNET_RPC, {timeout:10000}).getLatestLedger();
       if (BigInt(terms.expiresAt) <= BigInt(latest.closeTime)) throw new Error("The event must end in the future.");
@@ -115,23 +104,16 @@ export default function NewEvent() {
     try {
       setStatus("Review the transaction in your wallet.");
       await verifyV2Deployment();
-      const result = await submitPrepared(review.tx, review.organizer, walletSignTransaction, (txHash, pending) => {
-        setHash(txHash);
-        localStorage.setItem("twoseats-pending-event", pending ? JSON.stringify(pending) : txHash);
-        setStatus("Transaction submitted. Waiting for ledger confirmation.");
+      const result=await send(review.tx,review.organizer,createKey,setHash,async (_,value)=>{
+        if(!value)throw Error("Missing event ID.");
+        const id=scValToNative(value) as Uint8Array;
+        const chain=new Client({contractId,networkPassphrase:TESTNET_PASSPHRASE,rpcUrl:TESTNET_RPC});
+        const event=(await chain.read_event({event_id:id})).result.unwrap();
+        if(event.organizer!==review.organizer || event.vendor!==review.vendor)throw Error("Check event.");
+        setLink("/events/"+Array.from(id,b=>b.toString(16).padStart(2,"0")).join(""));
       });
-      if (result.status !== "CONFIRMED" || !result.returnValue) {
-        setStatus("Transaction status: " + result.status + ". Check its ledger status before retrying.");
-        return;
-      }
-      const id = scValToNative(result.returnValue) as Uint8Array;
-      const client = new Client({contractId,networkPassphrase:TESTNET_PASSPHRASE,rpcUrl:TESTNET_RPC});
-      const event = (await client.read_event({event_id:id})).result.unwrap();
-      if (event.organizer !== review.organizer || event.vendor !== review.vendor) throw new Error("Confirmed event does not match your review.");
-      const eventId = Array.from(id, byte => byte.toString(16).padStart(2,"0")).join("");
-      localStorage.removeItem("twoseats-pending-event");
-      setLink("/events/" + eventId);
-      setStatus("Event confirmed on ledger " + result.ledger + ". Fund it before people accept introductions.");
+      setStatus(result.message);setBlocked(!!result.pending);
+      if(!result.pending && !result.done){setReview(undefined);setHash("");}
     } catch (error) {
       setStatus(error instanceof Error ? error.message || "Could not submit the event." : "Could not submit the event.");
     } finally { setBusy(false); }
@@ -151,10 +133,10 @@ export default function NewEvent() {
       <label htmlFor="vendor">Vendor Stellar wallet</label><input id="vendor" placeholder="Public address (G…)" value={vendor} onChange={e=>setVendor(e.target.value)} required disabled={busy || !!hash || !!review} />
       <label htmlFor="price">Price per voucher in test XLM</label><input id="price" placeholder="Amount for both attendees" inputMode="decimal" value={price} onChange={e=>setPrice(e.target.value)} required disabled={busy || !!hash || !!review} />
       <p>Sign in to save the details, then review the network fee before creating the event.</p>
-      {!review && !hash && <button disabled={busy} type="submit">{busy?"Checking…":"Review event"}</button>}
+      {!blocked && !review && !hash && <button disabled={busy} type="submit">{busy?"Checking…":"Review event"}</button>}
     </form></section>
     <aside className="panel stack" aria-live="polite">
-    {!review && !hash && <><span className="tag">Before you sign</span><h2>One voucher for two</h2>
+    {!blocked && !review && !hash && <><span className="tag">Before you sign</span><h2>One voucher for two</h2>
       <p>Set the combined price in test XLM. The vendor and price are fixed once you create the event.</p>
       <dl><dt>Network</dt><dd>Stellar Testnet</dd><dt>Funding now</dt><dd>0 test XLM</dd><dt>Next step</dt><dd>Fund the event</dd></dl>
       <a href="/help#organizer">Organizer guide</a></>}

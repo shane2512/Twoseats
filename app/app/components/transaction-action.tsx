@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import type { AssembledTransaction, Result } from "@stellar/stellar-sdk/contract";
-import { Api, Server } from "@stellar/stellar-sdk/rpc";
-import { walletAccess, walletSignTransaction } from "../../lib/stellar/wallet";
-import { TESTNET_PASSPHRASE, TESTNET_RPC, submitPrepared } from "../../lib/stellar/client";
-import { parsePending, safelyExpired } from "../../lib/stellar/pending";
+import { Api } from "@stellar/stellar-sdk/rpc";
+import { walletAccess } from "../../lib/stellar/wallet";
+import { TESTNET_PASSPHRASE } from "../../lib/stellar/client";
+import {exists,recover,send} from "../../lib/stellar/tracked";
+import {useWallet} from "./wallet-badge";
 import { verifyV2Deployment } from "../../lib/stellar/v2-client";
 
 
@@ -25,37 +26,26 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
   const [hash,setHash] = useState("");
   const [busy,setBusy] = useState(false);
 
-  useEffect(() => {
-    const saved = localStorage.getItem(storageKey);
-    if (!saved) return;
-    const record = parsePending(saved);
-    const pending = record?.hash || (/^[a-f0-9]{64}$/.test(saved) ? saved : "");
-    if (!pending) return;
-    setHash(pending);
-    setMessage("Checking the previous transaction.");
-    void (async () => {
-      try {
-        const result = await new Server(TESTNET_RPC, {timeout:10000}).getTransaction(pending);
-        if (result.status === Api.GetTransactionStatus.SUCCESS) {
-          await onConfirmed(pending, result.returnValue);
-          localStorage.removeItem(storageKey);
-          setMessage("Confirmed on ledger " + result.ledger + ".");
-        } else if (result.status === Api.GetTransactionStatus.FAILED) {
-          localStorage.removeItem(storageKey);
-          setHash("");
-          setMessage("The previous transaction failed. You can try again.");
-        } else if (record && safelyExpired(record,result)) {
-          localStorage.removeItem(storageKey);
-          setHash("");
-          setMessage("The previous transaction expired without being recorded. You can prepare a new one.");
-        } else setMessage("The previous transaction is not yet confirmed. Check its status before retrying.");
-      } catch { setMessage("Could not check the previous transaction. Reconnect and refresh."); }
-    })();
-  }, [storageKey, onConfirmed]);
+  const {address,network}=useWallet();
+  const [stateLink,setStateLink]=useState("");
+  const [blocked,setBlocked]=useState(false);
+  useEffect(()=>{
+    if(!address || network!=="Testnet")return;
+    let live=true;
+    void recover(address,storageKey,async (hash,value)=>{
+      if(!live)throw Error("Review after reconnecting.");
+      await onConfirmed(hash,value);
+    }).then(result=>{
+      if(!live || !result)return;
+      setMessage(result.message);setStateLink(result.link||"");setBlocked(!!result.pending);
+      if(result.done || result.pending)setHash(result.hash||"");
+    }).catch(()=>{if(live){setBlocked(true);setMessage("Cannot verify saved operation. Keep the record and check the original transaction.");}});
+    return ()=>{live=false;};
+  },[address,network,storageKey,onConfirmed]);
 
   // Passive previews only invoke read-only simulation. Wallet prompts require a click.
   useEffect(()=>{
-    if(!previewFor || localStorage.getItem(storageKey))return;
+    if(!previewFor || exists(address,storageKey))return;
     let active=true;
     const timer=setTimeout(()=>{
       setBusy(true);setMessage("Checking eligibility and the Testnet fee…");
@@ -66,7 +56,7 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
         .finally(()=>{if(active)setBusy(false);});
     },350);
     return ()=>{active=false;clearTimeout(timer);};
-  },[previewFor,prepare,storageKey,summary]);
+  },[previewFor,prepare,storageKey,summary,address]);
 
   function checkReview(tx:Review["tx"],account:string,summary:string){
     if(tx.simulation && Api.isSimulationError(tx.simulation))throw new Error(tx.simulation.error);
@@ -77,7 +67,7 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
   }
 
   async function reviewTransaction() {
-    if(localStorage.getItem(storageKey)){setMessage("A transaction is pending. Refresh to check status.");return;}
+    if(exists(address,storageKey)){setMessage("A transaction is pending. Refresh to check status.");return;}
     setBusy(true);
     setMessage("Checking the wallet and simulating on Stellar Testnet…");
     try {
@@ -92,7 +82,7 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
 
   async function submit() {
     if (!review || review.summary!==summary) return;
-    if (localStorage.getItem(storageKey)){
+    if (exists(address,storageKey)){
       setMessage("A transaction is pending. Refresh to check its status before signing.");
       return;
     }
@@ -102,27 +92,19 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
       await verifyV2Deployment();
       if(await walletAccess()!==review.account)throw new Error("Wallet changed. Review again.");
       if(beforeSign)await beforeSign(review.account);
-      const result = await submitPrepared(review.tx, review.account, walletSignTransaction, (hash, pending) => {
-        localStorage.setItem(storageKey,pending ? JSON.stringify(pending) : hash);
-        setHash(hash);
-        setMessage("Waiting for ledger confirmation.");
-      });
-      if (result.status === "FAILED" || result.status === "REJECTED") {
-        localStorage.removeItem(storageKey);setHash("");setReview(undefined);
-        setMessage("Transaction failed. Check your wallet and prepare again.");
-      } else if (result.status === "CONFIRMED") {
-        await onConfirmed(result.hash, result.returnValue);
-        localStorage.removeItem(storageKey);
-        setMessage("Confirmed on ledger " + result.ledger + ".");
-      } else setMessage("Transaction status: " + result.status + ". Check ledger status before retrying.");
+      const result=await send(review.tx,review.account,storageKey,h=>{
+        setHash(h);setMessage("Waiting for ledger confirmation.");
+      },onConfirmed);
+      setMessage(result.message);setBlocked(!!result.pending);
+      if(!result.done && !result.pending){setHash("");setReview(undefined);}
     } catch (error) { setMessage(error instanceof Error ? error.message || "Transaction failed." : "Transaction failed."); }
     finally { setBusy(false); }
   }
 
   const changed=review && review.summary!==summary;
   return <section className="transaction">
-    {!review && !hash && <button disabled={busy || !!(previewFor && !message)} onClick={()=>void reviewTransaction()}>{busy || (previewFor && !message)?"Preparing…":previewFor?"Recheck eligibility and fee":label}</button>}
-    {review && !hash && <div className="review stack">
+    {!blocked && !review && !hash && <button disabled={busy || !!(previewFor && !message)} onClick={()=>void reviewTransaction()}>{busy || (previewFor && !message)?"Preparing…":previewFor?"Recheck eligibility and fee":label}</button>}
+    {!blocked && review && !hash && <div className="review stack">
       <h3>Review before signing</h3><p>{review.summary}</p>
       <dl><dt>Account</dt><dd className="address">{review.account}</dd><dt>Network</dt><dd>Stellar Testnet</dd>
         <dt>Maximum fee</dt><dd>{review.fee} stroops</dd></dl>
@@ -131,6 +113,7 @@ export default function TransactionAction({label, storageKey, summary, prepare, 
       <button className="quiet" disabled={busy} onClick={()=>{setReview(undefined);setMessage("Review cancelled. Nothing was submitted.");}}>Cancel review</button></div>
     </div>}
     <p role="status">{message}</p>
+    {stateLink && <a href={stateLink}>View current contract state</a>}
     {hash && <div className="actions"><a href={"https://stellar.expert/explorer/testnet/tx/" + hash}>View transaction</a>
       {!busy && <button className="quiet" onClick={()=>location.reload()}>Recheck status</button>}</div>}
   </section>;
