@@ -1,0 +1,68 @@
+name: TwoSeats checks
+on:
+  pull_request:
+  push:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_DB: twoseats_ci
+          POSTGRES_USER: runner
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U runner -d twoseats_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '26.12.1'
+          package-manager-cache: false
+      - run: npm install --global npm@11.11.0
+      - run: npm --prefix app ci
+      - run: npm --prefix app run lint
+      - run: npm --prefix app run typecheck
+      - run: npm --prefix app run test:unit
+      - name: Repeat concurrency tests on disposable PostgreSQL
+        env:
+          TEST_DATABASE_URL: postgres://runner:local-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/twoseats_ci
+        run: |
+          node app/tests/limits.cjs
+          node app/tests/index.cjs
+      - run: npm --prefix app run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID: CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVWOUPV
+          NEXT_PUBLIC_TWOSEATS_V2_WASM_HASH: 7056ae08e79c14a62a8baa9fb207d565588faa0fab43f8d3f5139f32b3724640
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.1 --profile minimal --target wasm32v1-none
+      - name: Verify Stellar CLI 30.1.0 and build the pinned contract
+        run: |
+          curl -fsSL https://github.com/stellar/stellar-cli/releases/download/v30.1.0/stellar-cli-30.1.0-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/cli.tar.gz"
+          echo "3b63e324c205273d06bced9a629b8b797b39bd160c75badfc261cebf0fcba67b  $RUNNER_TEMP/cli.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/cli.tar.gz" -C "$RUNNER_TEMP"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/wasm"
+          "$RUNNER_TEMP/stellar" contract build --manifest-path contract-v2/Cargo.toml --locked
+          wasm="$CARGO_TARGET_DIR/wasm32v1-none/release/twoseats_v2.wasm"
+          echo "7056ae08e79c14a62a8baa9fb207d565588faa0fab43f8d3f5139f32b3724640  $wasm" | sha256sum -c -
+          echo "TWOSEATS_V2_WASM=$wasm" >> "$GITHUB_ENV"
+      - run: cargo test --lib --locked --manifest-path contract-v2/Cargo.toml -j 3
+      - run: cargo test --lib --locked --manifest-path contract-v2/Cargo.toml -j 3
+        env:
+          TWOSEATS_TEST_COMPILED: '1'
