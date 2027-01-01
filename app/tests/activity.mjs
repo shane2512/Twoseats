@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import {walletActivity} from "../.test-build/server/activity.js";
+import {services} from "../.test-build/server/services.js";
+import {client,eventId} from "../.test-build/stellar/v2-client.js";
 
 // Read the confirmed public walkthrough, without connecting to or signing for any wallet.
 const base="/events/67383e8376ebe84cb10ca1af4a59f4436d4bf94a208f72aaa981f18e51bd9924";
@@ -12,6 +14,20 @@ const roles={
   sent:"GAO2DKYKDPBD2HBF3YQ5OUIG2VW6SAG3OISNBIGBRHKXGHANEFYG4PPC",
   incoming:"GALAS3T5OBCIBE4CEGRA2ASW3WUQACUMXETTMLDTHYTFXUOLHMSUXJDU"
 };
+// A separate local database may have neither of the original public names.
+const {metadata}=await services();
+const titles={};
+for(const [name,id] of Object.entries({
+  Alpha:"8a8394cb2a40d5b78ea00d991d4736d7d72126ca8a7237e30c3d05dded543fb8",
+  Beta:"1dac63eb40330f83f53b2a9e96045c305fe870399b7ae006fbf83bf66b10da85"
+})){
+  const group=(await client().read_community({event_id:eventId(base.split("/").at(-1)),id:eventId(id)})).result.unwrap();
+  assert.equal(group.admin,roles[name]);
+  assert.equal(group.approved,true);
+  const saved=await metadata.get(Buffer.from(group.metadata).toString("hex"));
+  if(saved)assert.equal(saved.name,name);
+  titles[name]=saved?name:"Community "+id.slice(0,10)+"…";
+}
 for(const [role,address] of Object.entries(roles)){
   const {lists,partial,ledger}=await walletActivity(address);
   assert.equal(partial,false);
@@ -27,9 +43,9 @@ for(const [role,address] of Object.entries(roles)){
   assert.equal(lists.joined.some(e=>e.href===base),attendee);
   const community=lists.communities.find(e=>e.href.startsWith(base+"/"));
   if(community)assert.equal(community.closed,lists.events.find(e=>e.href===base).status==="Closed");
-  if(attendee)assert.equal(community.title,role==="sent"?"Alpha":"Beta");
+  if(attendee)assert.equal(community.title,role==="sent"?titles.Alpha:titles.Beta);
   if(role==="Alpha"||role==="Beta"){
-    assert.equal(community.title,role);
+    assert.equal(community.title,titles[role]);
     assert.match(community.href,/\/manage$/);
   }
   console.log(role,"PASS at ledger",ledger);
