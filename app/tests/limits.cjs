@@ -4,7 +4,8 @@ const {openDatabase}=require("../.test-build/server/database.js");
 const {WalletSessions,SignInLimit,limited,budget}=require("../.test-build/server/auth.js");
 const {mkdtempSync}=require("node:fs"),{tmpdir}=require("node:os"),{join}=require("node:path");
 (async()=>{
- const config=process.env.TEST_DATABASE_URL?{url:process.env.TEST_DATABASE_URL}:{path:join(mkdtempSync(join(tmpdir(),"two-")),"test.db")};
+ if(process.env.TEST_DATABASE_URL)assert.match(process.env.TEST_DATABASE_URL,/^postgres(?:ql)?:\/\/[^/]+@(127\.0\.0\.1|localhost):\d+\/twoseats_ci$/);
+const config=process.env.TEST_DATABASE_URL?{url:process.env.TEST_DATABASE_URL}:{path:join(mkdtempSync(join(tmpdir(),"two-")),"test.db")};
  const db=await openDatabase(config);
  const sessions=new WalletSessions(db,"https://venue.test");
  const wallet=()=>Keypair.random().publicKey(), victim=wallet();
