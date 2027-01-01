@@ -10,7 +10,7 @@ if (process.env.RENDER && (!origin || !origin.startsWith("https://") || !process
 /** @type {import('next').NextConfig} */
 const config = {
   async rewrites() {
-    return { beforeFiles: backend ? [{ source: "/api/:path*", destination: backend + "/api/:path*" }] : [] };
+    return { beforeFiles: backend ? [{ source: "/api/:path((?!session/(?:challenge|verify)$).*)", destination: backend + "/api/:path" }] : [] };
   },
   async redirects() {
     return process.env.RENDER ? [
