@@ -1,5 +1,7 @@
 "use client";
 
+import {CoverageNote} from "../../../../../components/coverage";
+import type {Coverage} from "../../../../../../lib/server/activity-index";
 import {use,useEffect,useRef,useState} from "react";
 import QRCode from "qrcode";
 import {StrKey} from "@stellar/stellar-sdk";
@@ -74,7 +76,8 @@ function Requests({scope,closed}:{scope:Scope;closed:boolean}){
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState("");
   const [blocked,setBlocked]=useState(false);
-  const [limited,setLimited]=useState(false);
+  const [limited,setLimited]=useState(true);
+  const [coverage,setCoverage]=useState<Coverage>();
   const mounted=useRef(true);
   const focus=useRef<HTMLDivElement>(null);
   function update(address:string,result:Result){
@@ -88,7 +91,7 @@ function Requests({scope,closed}:{scope:Scope;closed:boolean}){
     finally{setBusy(false);setBlocked(!!pendingDecision(scope));}
   }
   async function load(prompt:boolean){
-    setReview([]);
+    setReview([]);setCoverage(undefined);setLimited(true);
     setStatus("Checking requests…");
     if(!prompt && !await hasSession(admin)){setStatus("");return;}
     const headers=prompt?await authenticated(admin):{"X-Wallet":admin};
@@ -96,7 +99,7 @@ function Requests({scope,closed}:{scope:Scope;closed:boolean}){
     if(previous)update(previous.address,previous.state);
     const response=await json(await fetch("/api/events/"+id+"/communities/"+group+"/members",{headers,cache:"no-store"}));
     const list:Row[]=response.members;
-    setRows(list);setLimited(response.limited);
+    setRows(list);setCoverage(response.coverage);setLimited(response.limited || !response.coverage?.complete);
     setSelected(old=>old.filter(a=>list.some(r=>r.address===a && !r.approved)));
     setStatus("");
   }
@@ -141,7 +144,8 @@ function Requests({scope,closed}:{scope:Scope;closed:boolean}){
     <button disabled={busy || !!review.length} className={rows?"quiet":""} onClick={()=>void run(()=>load(true))}>{rows?"Refresh requests":"Sign in to load requests"}</button>
     <p role="status">{status}</p>
     {blocked && <p role="alert">A submitted decision needs verification. Refresh requests before signing again.</p>}
-    {limited && <p role="alert">Some records could not be checked. Refresh or look up a wallet.</p>}
+    {coverage && <CoverageNote coverage={coverage}/>}
+    {rows && limited && <p role="alert">Partial list. Counts include only the wallets shown. Refresh or look up a wallet.</p>}
     {Object.entries(progress).map(([address,result])=><div key={address} className="review">
       <p className="address">{address}</p><p>{result.message}</p>
       {result.hash && <a href={"https://stellar.expert/explorer/testnet/tx/"+result.hash}>View transaction</a>}
@@ -164,7 +168,7 @@ function Requests({scope,closed}:{scope:Scope;closed:boolean}){
       {!closed && !!selected.length && <button disabled={locked} onClick={()=>void run(()=>inspect(selected,true))}>Review selected ({selected.length})</button>}
       {[false,true].map(approved=>{
         const list=rows.filter(row=>row.approved===approved && row.address.includes(term));
-        return <div className="stack" key={String(approved)}><h3>{approved?"Approved members":"Awaiting approval"} · {list.length}</h3>
+        return <div className="stack" key={String(approved)}><h3>{approved?"Approved members":"Awaiting approval"} · {list.length}{limited?" shown":""}</h3>
           {!list.length && <p>{term?"No matching wallets.":"No records in the available history."}</p>}
           <ul className="list">{list.map(({address})=><li key={address}>
             {approved || closed?<p className="address">{address}</p>:<>

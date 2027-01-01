@@ -1,5 +1,6 @@
 "use client";
 
+import {CoverageNote} from "../components/coverage";
 import {Suspense,useEffect,useState} from "react";
 import {useSearchParams} from "next/navigation";
 import type {Activity,walletActivity} from "../../lib/server/activity";
@@ -80,6 +81,7 @@ function Records({address,tab}:{address:string;tab:keyof Activity}){
       <p>Sign a message to view your activity. This costs no fee and moves no funds.</p>
       <button disabled={busy} onClick={authenticate}>Sign in to view activity</button>
     </>}
+    {data?.coverage && <CoverageNote coverage={data.coverage}/>}
     {data?.partial && <p role="alert">Some Testnet records couldn’t be checked. Refresh to try again.</p>}
     {data && tab==="communities" && <div className="tabs" role="group" aria-label="Community history">
       <button aria-pressed={!history} onClick={()=>setHistory(false)}>Active events</button>
