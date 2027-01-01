@@ -10,6 +10,7 @@ import {Action,Screen} from "../../../../components/screen";
 import ShareEvent from "../../../../components/share-event";
 import {useWallet} from "../../../../components/wallet-badge";
 import {useOnboarding} from "../../../../components/use-onboarding";
+import {walletState} from "../../../../../lib/stellar/wallet";
 import {exists} from "../../../../../lib/stellar/tracked";
 import TransactionAction from "../../../../components/transaction-action";
 
@@ -41,7 +42,8 @@ export default function RegisterCommunity({params}:{params:Promise<{id:string}>}
     if(!value)throw new Error("The confirmed transaction did not return a community ID.");
     const bytes=scValToNative(value) as Uint8Array;
     const group=(await client().read_community({event_id:eventId(id),id:bytes})).result.unwrap();
-    if(group.admin!==address)throw new Error("Reconnect the registering wallet.");
+    const current=await walletState();
+    if(current.address!==address || current.network!=="Testnet" || group.admin!==address)throw new Error("Reconnect the registering wallet.");
     location.replace("/events/"+id+"/communities/"+hex(bytes)+"/manage?tx="+hash);
   },[id,address]);
   const reservedRole=address===data?.event.organizer || address===data?.event.vendor;

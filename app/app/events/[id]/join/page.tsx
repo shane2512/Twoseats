@@ -7,6 +7,7 @@ import {hex,invitationState,invitePath,membership,onboarding} from "../../../../
 import {useOnboarding} from "../../../components/use-onboarding";
 import {Screen,Action} from "../../../components/screen";
 import {useWallet} from "../../../components/wallet-badge";
+import {prefix} from "../../../../lib/stellar/tracked";
 import TransactionAction from "../../../components/transaction-action";
 
 export default function Join({params}:{params:Promise<{id:string}>}){
@@ -41,7 +42,7 @@ function Invitation({id,group}:{id:string;group?:string}){
   useEffect(()=>{
     if(status==="approved")location.replace(matches);
   },[status,matches]);
-  const pendingKey=["join-request",id,group,address].join(":");
+  const pendingKey=[prefix(address),"join-request",id,group].join(":");
   useEffect(()=>{
     if(!address || !group)return;
     if(status==="waiting")sessionStorage.setItem(pendingKey,"pending");

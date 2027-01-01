@@ -19,9 +19,9 @@ function Candidate({match,id}: {match:Match;id:string}) {
     if (!value) throw new Error("The confirmed proposal did not return an ID.");
     const bytes=scValToNative(value) as Uint8Array;
     const record=(await client().read_pair({event_id:eventId(id),id:bytes})).result.unwrap();
-    if (record.b!==match.address) throw new Error("The confirmed proposal has a different recipient.");
+    if (!address || record.a!==address || record.b!==match.address) throw new Error("The confirmed proposal has a different recipient.");
     setPair(Array.from(bytes,byte=>byte.toString(16).padStart(2,"0")).join(""));
-  },[id,match.address]);
+  },[id,address,match.address]);
   async function validate(account:string){
     if(address!==account)throw new Error("Wallet changed. Review again.");
     const latest=await sessionJson("/api/events/"+id+"/matches?target="+match.address,{cache:"no-store",headers:await authenticated(account)});
