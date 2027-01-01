@@ -88,6 +88,7 @@ export async function openDatabase(config: {path: string} | {url: string}) {
       ]) {
         await tx.run("CREATE TABLE IF NOT EXISTS " + definition + (local ? " STRICT" : ""));
       }
+      await tx.run("CREATE INDEX IF NOT EXISTS opted_profiles ON profiles(event_id,opted_in,address)");
       await tx.run("CREATE INDEX IF NOT EXISTS request_limits_key ON request_limits(key,time)");
       await tx.run("CREATE INDEX IF NOT EXISTS challenge_expiry ON wallet_challenges(expires)");
       await tx.run("CREATE INDEX IF NOT EXISTS request_limits_time ON request_limits(time)");
