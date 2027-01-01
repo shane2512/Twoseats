@@ -6,6 +6,8 @@ The [submitted revision](https://github.com/shane2512/Twoseats/tree/82d62c9) and
 
 The owner authorized publication after the local review. The release uses the existing GitHub main integrations and a new private sign-in relay setting on both services. [Deployment status](https://github.com/shane2512/Twoseats/deployments) and [frontend health](https://twoseats-shane2512.vercel.app/api/health) are separate from CI. The free PostgreSQL instance expires on **30 January 2027 at 15:58 UTC**. External access was disabled and the pre-release export failed. No backup or restore was verified. Keep network restrictions in place and arrange a private backup and migration before expiry.
 
+The initial release at `9dd1505` reached Vercel and Render. Its health response still named the original Vercel host even though the submitted links redirected to the verified custom domain. The follow-up uses a server-configured HTTPS site origin for wallet messages, session lookup and write checks. The database stays bound to its original deployment. Check the [canonical site](https://twoseats.shinc.tech) and [health](https://twoseats.shinc.tech/api/health). Origin changes require fresh sign-in. No old browser storage is migrated.
+
 ## Current v2 phase status
 
 | Phase | Status |

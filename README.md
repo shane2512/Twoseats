@@ -8,7 +8,7 @@ At a workshop, Maya spots a prototype across the room. Arjun would love to show 
 
 TwoSeats gives them a low-pressure way to say hello. They can discover a shared interest, choose each other and unlock one coffee voucher for two. A sponsor funds the experience. The café redeems the voucher once on **Stellar Testnet**.
 
-[Open TwoSeats](https://twoseats-shane2512.vercel.app) · [Watch the pitch](https://youtu.be/reY_Gy3ZXXk) · [Jump to the live demo](https://youtu.be/reY_Gy3ZXXk?t=46) · [Read the walkthrough](DEMO_RUNBOOK.md) · [Check the public receipt](https://twoseats-shane2512.vercel.app/events/e6b5ab339e6d95a6a76e2e26884dada8eafbf532d1458d8e9b3d4bf2c7d14c72/receipts/b2011775029894876f05cb356181c99acfebf1b2a405c97406a8ad007113f3de)
+[Open TwoSeats](https://twoseats.shinc.tech) · [Watch the pitch](https://youtu.be/reY_Gy3ZXXk) · [Jump to the live demo](https://youtu.be/reY_Gy3ZXXk?t=46) · [Read the walkthrough](DEMO_RUNBOOK.md) · [Check the public receipt](https://twoseats.shinc.tech/events/e6b5ab339e6d95a6a76e2e26884dada8eafbf532d1458d8e9b3d4bf2c7d14c72/receipts/b2011775029894876f05cb356181c99acfebf1b2a405c97406a8ad007113f3de)
 
 > **Stellar Hacks · Full Orbit**
 >
@@ -263,6 +263,7 @@ The browser tests cover responsive layout, profile navigation, the wallet choose
 
 ### Hosting and mobile configuration
 
+- **Custom domain** — The submitted Vercel links redirect to [twoseats.shinc.tech](https://twoseats.shinc.tech). For an existing deployment with a verified domain change, leave `TWOSEATS_ORIGIN` at the original database binding. On the API set `TWOSEATS_SITE_ORIGIN` to the one canonical HTTPS origin without a trailing slash. Confirm that health reports the canonical origin and allowlist it in WalletConnect. Fresh deployments can leave the override unset. Sign in again after a domain change. Browser storage stays on the previous domain, so reconcile pending hashes before repeating any transaction.
 - **Sign-in relay** — Set the same `TWOSEATS_INGRESS_SECRET` in the private server settings of both services. Generate at least 32 random bytes and encode them as base64. Keep this value out of Git and browser variables. Vercel signs the challenge and verification requests for Render. Loopback development needs no shared secret.
 - **Public frontend** — Configure the two public v2 values at build time, `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` for your own allowlisted HTTPS origin and `TWOSEATS_BACKEND_URL` pointing to the Render HTTPS origin without a trailing slash. Keep database credentials off the frontend.
 - **Render API** — Set the public v2 values, `TWOSEATS_ORIGIN` to the exact frontend HTTPS origin and `TWOSEATS_DATABASE_URL` to a private PostgreSQL connection string. Leave the SQLite and forwarding settings unset. Check [frontend health](https://twoseats-shane2512.vercel.app/api/health) and [API health](https://twoseats-api-shane2512.onrender.com/api/health).

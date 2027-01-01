@@ -53,6 +53,10 @@ export class WalletSessions {
     }
   }
 
+  private tokenId(token: string) {
+    return digest(this.origin + "\n" + token);
+  }
+
   async issue(address: string, now = Math.floor(Date.now() / 1000), client = "local") {
     if (!StrKey.isValidEd25519PublicKey(address)) throw new Error("Invalid account.");
     await budget(this.db,"issue",client,address,now);
@@ -77,18 +81,18 @@ export class WalletSessions {
       }
       const token = randomBytes(32).toString("base64url");
       await tx.run("DELETE FROM wallet_sessions WHERE expires <= ?", now);
-      await tx.run("INSERT INTO wallet_sessions VALUES (?, ?, ?)", digest(token), address, now + sessionSeconds);
+      await tx.run("INSERT INTO wallet_sessions VALUES (?, ?, ?)", this.tokenId(token), address, now + sessionSeconds);
       return token;
     });
   }
 
   async resolve(token: string, now = Math.floor(Date.now() / 1000)) {
     if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return undefined;
-    const row = await this.db.get("SELECT address FROM wallet_sessions WHERE token_hash = ? AND expires > ?", digest(token), now) as { address: string } | undefined;
+    const row = await this.db.get("SELECT address FROM wallet_sessions WHERE token_hash = ? AND expires > ?", this.tokenId(token), now) as { address: string } | undefined;
     return row?.address;
   }
 
   async revoke(token: string) {
-    await this.db.run("DELETE FROM wallet_sessions WHERE token_hash = ?", digest(token));
+    await this.db.run("DELETE FROM wallet_sessions WHERE token_hash = ?", this.tokenId(token));
   }
 }

@@ -18,17 +18,21 @@ export function services() {
 async function initialize(): Promise<Services> {
   const url = process.env.TWOSEATS_DATABASE_URL;
   const path = process.env.TWOSEATS_DB_PATH;
-  const origin = process.env.TWOSEATS_ORIGIN;
+  const bindingOrigin = process.env.TWOSEATS_ORIGIN;
+  // A verified custom domain replaces the sign-in origin, never the database identity.
+  const site = process.env.TWOSEATS_SITE_ORIGIN;
+  if (site && (!site.startsWith("https://") || new URL(site).origin !== site)) throw new Error("Invalid site origin.");
+  const origin = site || bindingOrigin;
   const contract = process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID;
-  if (!origin || !contract || (url && path) || (!url && (!path || !isAbsolute(path)))) {
+  if (!bindingOrigin || !origin || !contract || (url && path) || (!url && (!path || !isAbsolute(path)))) {
     throw new Error("Server storage is not configured.");
   }
   const db = await openDatabase(url ? {url} : {path:path!});
   try {
     const sessions = new WalletSessions(db, origin);
-    await db.run("INSERT INTO deployment_config VALUES (1, ?, ?) ON CONFLICT DO NOTHING", contract, origin);
+    await db.run("INSERT INTO deployment_config VALUES (1, ?, ?) ON CONFLICT DO NOTHING", contract, bindingOrigin);
     const binding = await db.get("SELECT contract, origin FROM deployment_config WHERE id = 1") as {contract:string;origin:string};
-    if (binding.contract !== contract || binding.origin !== origin) {
+    if (binding.contract !== contract || binding.origin !== bindingOrigin) {
       throw new Error("Database deployment binding does not match the configured contract and origin.");
     }
     return { db, sessions, profiles: new Profiles(db, sessions, contract), metadata: new MetadataStore(db), origin };

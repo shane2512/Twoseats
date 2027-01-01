@@ -1,5 +1,5 @@
 const backend = process.env.TWOSEATS_BACKEND_URL;
-const origin = process.env.TWOSEATS_ORIGIN;
+const origin = process.env.TWOSEATS_SITE_ORIGIN || process.env.TWOSEATS_ORIGIN;
 if (backend && (!/^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(backend) || origin)) {
   throw new Error("Set only the Render HTTPS backend origin on the frontend.");
 }

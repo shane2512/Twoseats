@@ -7,7 +7,7 @@ export async function GET() {
   try {
     const {db, origin} = await services();
     const row = await db.get("SELECT contract, origin FROM deployment_config WHERE id=1");
-    if (row?.contract !== process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID || row?.origin !== origin) {
+    if (!row || row.contract !== process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID || row.origin !== process.env.TWOSEATS_ORIGIN) {
       throw new Error("Wrong deployment.");
     }
     return Response.json({network:"Testnet", contract:row.contract, origin}, {headers});
