@@ -77,8 +77,6 @@ try{
             // Events created on the public host have no description in the separate local database.
             assert.deepEqual(await response.json(),{error:"Metadata not found."});
             assert.equal(await page.locator(".mast p").innerText(),"Event "+href.split("/").at(-1).slice(0,10)+"…");
-            const expected=consoleErrors.findIndex(e=>e.url===response.url() && e.message.includes("404"));
-            if(expected!==-1)consoleErrors.splice(expected,1);
             console.log("PASS missing local description displays the event ID");
           }else assert.equal(response.status(),200);
           await button("Copy registration link").click();
@@ -133,7 +131,7 @@ try{
           await page.getByRole("button",{name:"Cancel connection"}).click();
           await launch.waitFor({state:"detached"});
           await page.waitForFunction(()=>!document.querySelector('[alt="WalletConnect pairing code"]'));
-        } else await page.getByRole("dialog").getByText(/HTTPS/).waitFor();
+        } else await page.getByRole("dialog").getByText(/^Mobile wallet connection (is not configured|requires the published HTTPS site)\.$/).waitFor();
         await page.getByRole("button",{name:/Browser wallet/}).click();
         await page.getByRole("dialog").getByText(/extension enabled/).waitFor();
         await page.keyboard.press("Escape");
@@ -164,5 +162,15 @@ try{
   }
   await page.goto("/events/invalid/join");
   await page.getByText("Invalid event ID").waitFor();
-  assert.deepEqual([...failures,...consoleErrors],[]);
+  // A fresh SQLite database lacks public descriptions on several routes.
+  // Require the API's exact missing-record response, even on repeated reads.
+  for(const error of consoleErrors){
+    if(/^http:\/\/127\.0\.0\.1:\d+\/api\/metadata\/[a-f0-9]{64}$/.test(error.url) &&
+       error.message.startsWith("Failed to load resource: the server responded with a status of 404")){
+      const response=await page.request.get(error.url);
+      assert.equal(response.status(),404);
+      assert.deepEqual(await response.json(),{error:"Metadata not found."});
+    }else failures.push(error);
+  }
+  assert.deepEqual(failures,[]);
 }finally{await browser.close();}
