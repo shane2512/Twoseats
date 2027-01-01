@@ -18,5 +18,13 @@ const post=(path,body,cookie)=>fetch(base+path,{method:"POST",headers:{"Content-
  const loaded=await fetch(base+"/api/metadata/"+hash);
  assert.equal(loaded.status,200);
  assert.deepEqual(await loaded.json(),value);
+ const community={version:1,kind:"community",name:"AlphaCoders",description:""};
+ assert.equal((await post("/api/metadata",community)).status,400);
+ const registration=await post("/api/metadata",community,cookie);
+ assert.equal(registration.status,200);
+ const stored=await registration.json();
+ const {metadataHash}=require("../.test-build/metadata.js");
+ assert.equal(stored.hash,Buffer.from(await metadataHash(community)).toString("hex"));
+ assert.deepEqual(await (await fetch(base+"/api/metadata/"+stored.hash)).json(),community);
  console.log("Authenticated metadata storage and integrity checks passed.");
 })().catch(error=>{console.error(error);process.exitCode=1});

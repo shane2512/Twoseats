@@ -48,7 +48,7 @@ export function communityMetadata(input: { name: unknown; description: unknown }
   return {
     version: 1, kind: "community",
     name: text(input.name, 80, true),
-    description: text(input.description, 500, true),
+    description: text(input.description, 500, false),
   };
 }
 
