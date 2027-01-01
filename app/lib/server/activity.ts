@@ -1,22 +1,21 @@
 import { Api, Server } from "@stellar/stellar-sdk/rpc";
 import { TESTNET_RPC } from "../stellar/client.js";
 import { client, displayXlm, eventId } from "../stellar/v2-client.js";
-import { hex, syncActivity } from "./activity-index.js";
+import { hex, coverageFor, activityScope } from "./activity-index.js";
 import { services } from "./services.js";
 
 export type Item={title:string;detail:string;status:string;href:string;closed?:boolean};
 export type Activity=Record<"events"|"incoming"|"sent"|"vouchers"|"joined"|"communities",Item[]>;
-let syncing:Promise<void>|undefined;
+
 
 export async function walletActivity(address:string) {
   const {db,metadata}=await services();
   const chain=client();
-  let partial=false;
-  syncing??=syncActivity(db).finally(()=>{syncing=undefined;});
-  await syncing.catch(()=>{partial=true;});
+  const coverage=await coverageFor(db);
+  let partial=!coverage.complete;
   const latest=await new Server(TESTNET_RPC,{timeout:10000}).getLatestLedger();
   const now=BigInt(latest.closeTime);
-  const entries=await db.all("SELECT event,kind,item FROM activity WHERE account=? ORDER BY ledger DESC", address) as {event:string;kind:string;item:string}[];
+  const entries=await db.all("SELECT event,kind,item FROM activity_keys WHERE scope=? AND account=? ORDER BY ledger DESC", activityScope(),address) as {event:string;kind:string;item:string}[];
   const lists:Activity={events:[],incoming:[],sent:[],vouchers:[],joined:[],communities:[]};
   const getName=(hash:Uint8Array)=>metadata.get(hex(hash)).catch(()=>undefined);
   const groups=new Map<string,typeof entries>();
@@ -38,7 +37,7 @@ export async function walletActivity(address:string) {
       if(event.organizer===address)roles.add("Organizer");
       if(event.vendor===address){
         roles.add("Vendor");
-        for(const v of await db.all("SELECT item FROM activity WHERE account='' AND event=? AND kind='voucher' ORDER BY ledger DESC", id))pairs.add(String(v.item));
+        for(const v of await db.all("SELECT item FROM activity_keys WHERE scope=? AND account='' AND event=? AND kind='voucher' ORDER BY ledger DESC", activityScope(),id))pairs.add(String(v.item));
       }
       for(const {kind,item} of rows){
         if(kind==="pair")pairs.add(item);
@@ -87,5 +86,5 @@ export async function walletActivity(address:string) {
       }
     }catch{partial=true;}
   }
-  return {address,lists,partial,ledger:latest.sequence};
+  return {address,lists,partial,coverage,ledger:latest.sequence};
 }

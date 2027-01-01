@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { services, limit } from "../../../../../../../lib/server/services";
-import {syncActivity} from "../../../../../../../lib/server/activity-index";
+import {coverageFor,activityScope} from "../../../../../../../lib/server/activity-index";
 import {hex,membership} from "../../../../../../../lib/stellar/onboarding";
 import { Client } from "../../../../../../../lib/stellar/v2/client";
 import { TESTNET_PASSPHRASE, TESTNET_RPC } from "../../../../../../../lib/stellar/client";
@@ -20,9 +20,9 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string;co
     const chain=new Client({contractId,networkPassphrase:TESTNET_PASSPHRASE,rpcUrl:TESTNET_RPC});
     const community=(await chain.read_community({event_id:Buffer.from(id,"hex"),id:Buffer.from(communityId,"hex")})).result.unwrap();
     if(!community.approved || community.admin!==account) throw new Error("Connect the community admin wallet.");
-    let limited=false;
-    await syncActivity(db).catch(()=>{limited=true;});
-    const rows=await db.all("SELECT account FROM activity WHERE event=? AND kind='membership' ORDER BY ledger DESC", id);
+    const coverage=await coverageFor(db);
+    let limited=!coverage.complete;
+    const rows=await db.all("SELECT account FROM activity_keys WHERE scope=? AND event=? AND kind='membership' ORDER BY ledger DESC",activityScope(),id);
     const members=[];
     for(let i=0;i<rows.length;i+=5){
       const batch=await Promise.allSettled(rows.slice(i,i+5).map(async row=>{
@@ -36,7 +36,7 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string;co
       }
     }
     if(await sessions.resolve(token)!==account)throw new Error("Session expired.");
-    return Response.json({members,limited},{headers:{"Cache-Control":"no-store"}});
+    return Response.json({members,limited,coverage},{headers:{"Cache-Control":"no-store"}});
   } catch {
     return Response.json({error:"Recent requests are unavailable. Check the admin wallet and use an attendee address."},{status:403,headers:{"Cache-Control":"no-store"}});
   }

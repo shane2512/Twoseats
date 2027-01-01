@@ -85,9 +85,12 @@ export async function openDatabase(config: {path: string} | {url: string}) {
           PRIMARY KEY(event_id, address))`,
         "activity (account TEXT, event TEXT, kind TEXT, item TEXT, ledger INTEGER, PRIMARY KEY(account,event,kind,item))",
         "activity_sync (id INTEGER PRIMARY KEY, through INTEGER)",
+        "activity_progress (scope TEXT PRIMARY KEY, through INTEGER NOT NULL, head INTEGER NOT NULL, gaps TEXT NOT NULL, checked INTEGER NOT NULL)",
+        "activity_keys (scope TEXT, account TEXT, event TEXT, kind TEXT, item TEXT, ledger INTEGER, PRIMARY KEY(scope,account,event,kind,item))",
       ]) {
         await tx.run("CREATE TABLE IF NOT EXISTS " + definition + (local ? " STRICT" : ""));
       }
+      await tx.run("CREATE INDEX IF NOT EXISTS activity_members ON activity_keys(scope,event,kind,account)");
       await tx.run("CREATE INDEX IF NOT EXISTS opted_profiles ON profiles(event_id,opted_in,address)");
       await tx.run("CREATE INDEX IF NOT EXISTS request_limits_key ON request_limits(key,time)");
       await tx.run("CREATE INDEX IF NOT EXISTS challenge_expiry ON wallet_challenges(expires)");

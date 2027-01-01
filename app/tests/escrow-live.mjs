@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {Address, Contract, TransactionBuilder, scValToNative} from "@stellar/stellar-sdk";
 import {Api, Server} from "@stellar/stellar-sdk/rpc";
 import {openDatabase} from "../.test-build/server/database.js";
-import {syncActivity} from "../.test-build/server/activity-index.js";
+import {syncActivity,activityScope} from "../.test-build/server/activity-index.js";
 import {client, eventId, verifyV2Deployment} from "../.test-build/stellar/v2-client.js";
 import {TESTNET_PASSPHRASE, TESTNET_RPC, TESTNET_XLM} from "../.test-build/stellar/client.js";
 
@@ -11,8 +11,8 @@ await verifyV2Deployment();
 const contract = process.env.NEXT_PUBLIC_TWOSEATS_V2_CONTRACT_ID;
 const rpc = new Server(TESTNET_RPC, {timeout:15000});
 const db = await openDatabase({path:":memory:"});
-await syncActivity(db);
-const events = await db.all("SELECT event, account FROM activity WHERE kind='host' ORDER BY ledger");
+assert.ok((await syncActivity(db)).complete,"Incomplete escrow discovery");
+const events = await db.all("SELECT event, account FROM activity_keys WHERE scope=? AND kind='host' ORDER BY ledger",activityScope());
 assert.ok(events.length, "No events in RPC history");
 const chain = client();
 const start = await rpc.getLatestLedger();
@@ -24,7 +24,7 @@ for (const {event, account} of events) {
   assert.equal(e.funded, e.available + e.reserved + e.refunded + e.paid, event);
   assert.ok([e.available,e.reserved,e.refunded,e.paid].every(n=>n>=0n));
   if (e.closed) assert.equal(e.available + e.reserved, 0n);
-  const vouchers = await db.all("SELECT item FROM activity WHERE event=? AND kind='voucher'",event);
+  const vouchers = await db.all("SELECT item FROM activity_keys WHERE scope=? AND event=? AND kind='voucher'",activityScope(),event);
   let reserved = 0n, paid = 0n;
   for (const {item} of vouchers) {
     const v = (await chain.read_voucher({event_id,voucher_id:eventId(item)})).result.unwrap();
