@@ -51,7 +51,7 @@ try{
       assert.equal(await page.locator(".invite-code").count(),0);
       console.log("Closed invitation and admin controls verified. Active onboarding NOT VERIFIED.");
     }else{
-      await measure("registration",base,["Register a community","Choose wallet"]);
+      await measure("registration",base,["Create community","Choose wallet"]);
       await measure("join",base,["Join "+(process.env.TWOSEATS_TEST_GROUP_NAME || "Alpha"),"Choose wallet"]);
       await measure("direct",invite,["Choose wallet"]);
       assert.equal(page.url(),baseURL+invite);

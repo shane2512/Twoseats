@@ -18,11 +18,12 @@ const routes={
 const browser=await chromium.launch({channel:process.env.TWOSEATS_BROWSER || "chrome"});
 const failures=[];
 try{
-  const page=await browser.newPage({baseURL:process.env.TWOSEATS_TEST_ORIGIN || "http://127.0.0.1:3000",reducedMotion:"reduce"});
+  const page=await browser.newPage({baseURL:process.env.TWOSEATS_TEST_ORIGIN || "http://127.0.0.1:3000",reducedMotion:"reduce",permissions:["clipboard-read","clipboard-write"]});
   page.setDefaultTimeout(16000);
   if(process.env.TWOSEATS_TEST_ORIGIN) page.setDefaultNavigationTimeout(60000);
   page.on("pageerror",e=>failures.push(e.message));
-  page.on("console",m=>{if(m.type()==="error") failures.push(m.text());});
+  const consoleErrors=[];
+  page.on("console",m=>{if(m.type()==="error") consoleErrors.push({url:m.location().url,message:m.text()});});
   const button=name=>page.getByRole("button",{name,exact:true});
   const capture=async(name,width)=>{
     if(!process.argv.includes("--capture"))return;
@@ -52,6 +53,40 @@ try{
         if(width!==320) await capture(name,width);
       }
       if(name==="events"){
+        assert.equal(await button("Active").getAttribute("aria-pressed"),"true");
+        const cards=page.locator("#communities li.stack");
+        assert.equal(await cards.getByText("Closed",{exact:true}).count(),0);
+        for(const card of await cards.all()){
+          const href=await card.getByText("View event",{exact:true}).getAttribute("href");
+          assert.equal(await card.getByText("Create community",{exact:true}).getAttribute("href"),href+"/communities/new");
+        }
+        if(await cards.count()){
+          const first=cards.first();
+          const href=await first.getByText("View event",{exact:true}).getAttribute("href");
+          const metadata=page.waitForResponse(r=>/\/api\/metadata\/[a-f0-9]{64}$/.test(r.url()));
+          await first.getByText("Create community",{exact:true}).click();
+          await button("Choose wallet").waitFor();
+          const response=await metadata;
+          if(response.status()===404 && new URL(page.url()).hostname==="127.0.0.1"){
+            // Events created on the public host have no description in the separate local database.
+            assert.deepEqual(await response.json(),{error:"Metadata not found."});
+            assert.equal(await page.locator(".mast p").innerText(),"Event "+href.split("/").at(-1).slice(0,10)+"…");
+            const expected=consoleErrors.findIndex(e=>e.url===response.url() && e.message.includes("404"));
+            if(expected!==-1)consoleErrors.splice(expected,1);
+            console.log("PASS missing local description displays the event ID");
+          }else assert.equal(response.status(),200);
+          await button("Copy registration link").click();
+          await page.getByText("Link copied.",{exact:true}).waitFor();
+          assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),new URL(href+"/communities/new",page.url()).href);
+          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+          await page.goto(href);
+          assert.equal(await page.getByText("Create community",{exact:true}).getAttribute("href"),href+"/communities/new");
+          await page.goto("/events");
+          console.log("PASS active community registration and share link");
+        }else console.log("No active listing. Community registration NOT VERIFIED.");
+        await button("Closed").click();
+        assert.equal(await cards.getByText("Create community",{exact:true}).count(),0);
+        await button("Active").click();
         const known=page.locator("li").filter({has:page.locator('a[href="'+base+'"]')}).first();
         const groups=known.getByRole("button",{name:"Approved communities"});
         if(await groups.count()){
@@ -115,5 +150,5 @@ try{
   }
   await page.goto("/events/invalid/join");
   await page.getByText("Invalid event ID").waitFor();
-  assert.deepEqual(failures,[]);
+  assert.deepEqual([...failures,...consoleErrors],[]);
 }finally{await browser.close();}

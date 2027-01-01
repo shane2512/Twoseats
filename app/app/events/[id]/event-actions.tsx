@@ -16,12 +16,13 @@ export default function EventActions({base,organizer,vendor,closed}:{base:string
       <div className="actions">
         {owner && <Action href={base+"/manage"}>Manage event</Action>}
         {!owner && !seller && !closed && <Action href={base+"/join"}>Join this event</Action>}
-        {!owner && !seller && !closed && <Action href={base+"/communities/new"}>Register a community</Action>}
+        {!closed && <Action href={base+"/communities/new"}>Create community</Action>}
         {!owner && !seller && !closed && <Action quiet href={base+"/matches"}>Find a seat</Action>}
         {(owner || !address) && !closed && <Action quiet href={base+"/fund"}>Fund event</Action>}
         {owner && closed && <Action href={base+"/reclaim"}>Check refund</Action>}
       </div>
-      {closed && <Action quiet href="/events">Find another event</Action>}
+      {!closed && (owner || seller) && <p>Share the community registration link with each admin. They need separate wallets from the organizer and vendor.</p>}
+      {closed && <><p>Community registration has ended. A new event starts with no communities.</p><Action href="/events/new">Create event</Action><Action quiet href="/events">Find another event</Action></>}
       <ShareEvent/>
       {!owner && <a href={base+"/join"}>My membership & profile</a>}
       {!owner && <a href={base+"/manage"}>Organizer dashboard</a>}

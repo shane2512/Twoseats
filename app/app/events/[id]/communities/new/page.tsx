@@ -6,7 +6,8 @@ import {communityMetadata,metadataHash} from "../../../../../lib/metadata";
 import {client,eventId} from "../../../../../lib/stellar/v2-client";
 import {hex} from "../../../../../lib/stellar/onboarding";
 import {json,signIn} from "../../../../../lib/stellar/session";
-import {Screen} from "../../../../components/screen";
+import {Action,Screen} from "../../../../components/screen";
+import ShareEvent from "../../../../components/share-event";
 import {useWallet} from "../../../../components/wallet-badge";
 import {useOnboarding} from "../../../../components/use-onboarding";
 import TransactionAction from "../../../../components/transaction-action";
@@ -42,11 +43,16 @@ export default function RegisterCommunity({params}:{params:Promise<{id:string}>}
     if(group.admin!==address)throw new Error("Reconnect the registering wallet.");
     location.replace("/events/"+id+"/communities/"+hex(bytes)+"/manage?tx="+hash);
   },[id,address]);
-  return <Screen title="Register a community" label="Community admin · 01 / 02" back={[base,"Event"]}
+  const reservedRole=address===data?.event.organizer || address===data?.event.vendor;
+  return <Screen title="Create community" label="Community admin · 01 / 02" back={[base,"Event"]}
     lead={data?.title || "Ask the organizer to include your group."} art={3}>
     <section className="panel stack">
       {error?<><p role="alert">{error}</p><button onClick={refresh}>Retry</button></>:!data?<p role="status">Checking event…</p>:
-      data.closed?<p role="alert">Registration closed. This event has ended.</p>:<>
+      data.closed?<><p role="alert">Registration closed. This event has ended.</p><Action href="/events#communities">Choose another event</Action></>:<>
+        <p>Use a different admin wallet for each community at this event. The organizer, vendor and attendees cannot register a community here.</p>
+        <ShareEvent label="Copy registration link"/>
+        {reservedRole?<><p role="status">You’re connected as the {address===data.event.organizer?"organizer":"vendor"}. Share this page with the admin, or disconnect and reconnect with the admin wallet.</p>
+          <button onClick={open}>Wallet options</button></>:<>
         <label>Community name<input id="community-name" required value={name} onChange={e=>setName(e.target.value)} maxLength={80}/></label>
         {!valid && name && <p role="alert">Enter a public name without control characters.</p>}
         <p>The name is public. As admin, you verify each member. Sign a free message to save the name, then approve the registration fee in your wallet.</p>
@@ -56,6 +62,7 @@ export default function RegisterCommunity({params}:{params:Promise<{id:string}>}
             storageKey={key} summary={"Register "+name.trim()+" for "+data.title+" ("+id+"). The organizer must approve it."}
             beforeSign={save} onConfirmed={confirmed} prepare={prepare}/>}
           <a href="/profile?tab=communities">View my communities</a>
+        </>}
         </>}
       </>}
     </section>
