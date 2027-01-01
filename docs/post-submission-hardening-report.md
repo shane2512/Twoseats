@@ -1,5 +1,7 @@
 # Post-submission hardening
 
+**Publication update · 1 January 2027.** After the local review, the owner approved publishing and updating the existing services. [GitHub Actions](https://github.com/shane2512/Twoseats/actions/runs/53159273293) passed both jobs at `bfb9eab`. The Vercel preview built successfully. Both production services have the private relay setting. The results and proposed rollout below describe the earlier local checkpoint. See the [release notes](../BUILD_REPORT.md) for the database backup limitation. No contract code changed.
+
 Local branch `post-submission-hardening`. Baseline and judging revision `82d62c9f35adb911a6f5e7540280ee5992675b8c` matched local and GitHub main. Six modified spec files, docs/resume_prompt.md and untracked wallet tests excluded. No writes to the hosted app, submitted evidence or contract code. This is engineering verification, not a formal audit.
 
 ## Phase 0

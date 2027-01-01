@@ -151,7 +151,7 @@ The accounting rule is `funded = available + reserved + paid + refunded`. Fees a
 
 - **Refusal** — While pending, B can choose **Review decline** or A can choose **Review cancellation**. Check that nothing was reserved. Start a new invitation if both wish to try again. Declining a wallet prompt simply withholds that signature.
 - **Refund** — Use a second event, deposit 1 and leave it unused. Once the ledger passes the cutoff, the original organizer chooses **Manage event → Check refund → Review refund → Sign and submit**. Verify the refund and reload the dashboard. Both unused funds and expired reservations return to the organizer. Paid amounts stay paid.
-- **Recovery** — Use the profile icon for **My Events**, **Incoming invitations**, **Sent invitations**, **My Vouchers**, **My Communities** and **Joined events**. Keep direct links and hashes. For an uncertain transaction, **Recheck status** and inspect the original hash before retrying. A signature alone does not establish success.
+- **Recovery** — Use the profile icon for **My Events**, invitations, vouchers and communities. If a submission is interrupted, reconnect the original wallet in the same browser and choose **Check saved transactions** in wallet options. Keep the original hash and browser storage. A matching balance or an existing voucher cannot establish that a particular transaction succeeded. If the outcome is uncertain, stop and [verify the original transaction](docs/post-submission-hardening-report.md#phases-3-and-4--recovery-and-wallet-isolation) before signing again.
 - **Privacy** — Use an alias. Leave contact details out of public names, descriptions and interests. **Save & leave matching** stops discovery. **Delete profile** removes the profile. Neither erases signed records or cancels invitations and vouchers. An admin can reject a pending request. Approved membership cannot be removed or changed within that event.
 
 ## Architecture
@@ -189,6 +189,7 @@ node app/tests/verify-demo.mjs
 1. **Compile and test.** `test:unit` builds the modules in `app/.test-build` that the verification scripts import. Rerun it after changing source. Its isolated tests do not establish a live payment.
 2. **Check the deployment.** [deployment-live.cjs](app/tests/deployment-live.cjs) checks the actual Testnet executable and verifies that a deliberately incorrect hash fails.
 3. **Read the ledger.** [verify-demo.mjs](app/tests/verify-demo.mjs) reads the [public manifest](evidence/tech-conference-27.json). It checks contract state, six distinct sources, signatures, hashes, fees, call arguments, returned IDs and the operation balance changes across all 14 calls. It submits nothing.
+4. **Check the later regression separately.** Run `node app/tests/verify-hardening.mjs` to verify the [38 additional Testnet records](evidence/post-submission-hardening.json), including a failed wrong-admin transaction, a 1 test XLM payout and a 3 test XLM refund. See the [hardening report](docs/post-submission-hardening-report.md) for the measured discovery results and coverage limits.
 
 An exit code of zero and these lines among the output indicate a successful replay. The `n` suffix denotes a JavaScript BigInt in stroops.
 
@@ -262,6 +263,7 @@ The browser tests cover responsive layout, profile navigation, the wallet choose
 
 ### Hosting and mobile configuration
 
+- **Sign-in relay** — Set the same `TWOSEATS_INGRESS_SECRET` in the private server settings of both services. Generate at least 32 random bytes and encode them as base64. Keep this value out of Git and browser variables. Vercel signs the challenge and verification requests for Render. Loopback development needs no shared secret.
 - **Public frontend** — Configure the two public v2 values at build time, `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` for your own allowlisted HTTPS origin and `TWOSEATS_BACKEND_URL` pointing to the Render HTTPS origin without a trailing slash. Keep database credentials off the frontend.
 - **Render API** — Set the public v2 values, `TWOSEATS_ORIGIN` to the exact frontend HTTPS origin and `TWOSEATS_DATABASE_URL` to a private PostgreSQL connection string. Leave the SQLite and forwarding settings unset. Check [frontend health](https://twoseats-shane2512.vercel.app/api/health) and [API health](https://twoseats-api-shane2512.onrender.com/api/health).
 - **Storage** — Configure exactly one storage backend on the API server. A different contract or origin requires a planned migration. The documented free PostgreSQL instance expires **30 January 2027 at 15:58 UTC**. Back it up privately and migrate before that deadline to preserve metadata and profiles. See [release operations](BUILD_REPORT.md) and [Render free limits](https://render.com/docs/free).
@@ -359,6 +361,8 @@ This exercises contract authorization and payment. It does not populate website 
 | Symptom | What to check |
 | --- | --- |
 | Hosted app is slow | The API can wake after inactivity. Check [health](https://twoseats-shane2512.vercel.app/api/health) and retry the read. A slow response is no reason to sign again. |
+| Sign-in is rate limited | Wait for the displayed countdown or retry interval. Avoid repeated requests, especially on shared Wi-Fi. |
+| Incomplete history or suggestions | Retry the page. Use a saved invite, receipt or direct lookup if the history warning persists. Missing history can hide existing records. |
 | Event or community absent | Check the **Open**, **Upcoming** and **Closed** filters. Paste the full 64-character [event ID](https://twoseats-shane2512.vercel.app/events#event-id) or reopen a saved invite. A fresh local database can show an ID instead of a name. |
 | Registration fails | Use a distinct admin per community. Check the cutoff and use a single-line name of at most 80 characters. The organizer, vendor and attendees cannot register here. |
 | No member row | Confirm the group and admin. Refresh requests or look up the attendee’s full public address. A duplicate request is unnecessary. |

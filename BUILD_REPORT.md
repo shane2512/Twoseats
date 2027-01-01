@@ -1,5 +1,11 @@
 ﻿# TwoSeats build report
 
+## Post-submission release · 1 January 2027
+
+The [submitted revision](https://github.com/shane2512/Twoseats/tree/82d62c9) and original evidence remain available. The [hardening run](https://github.com/shane2512/Twoseats/actions/runs/53159273293) passed both Linux jobs at `bfb9eab`, including PostgreSQL, frontend build, local sign-in boundary, pinned Wasm hash, native and compiled contract tests. The [hardening report](docs/post-submission-hardening-report.md) covers 38 additional Testnet receipts, recovery and rollback. No contract upgrade was required.
+
+The owner authorized publication after the local review. The release uses the existing GitHub main integrations and a new private sign-in relay setting on both services. [Deployment status](https://github.com/shane2512/Twoseats/deployments) and [frontend health](https://twoseats-shane2512.vercel.app/api/health) are separate from CI. The free PostgreSQL instance expires on **30 January 2027 at 15:58 UTC**. External access was disabled and the pre-release export failed. No backup or restore was verified. Keep network restrictions in place and arrange a private backup and migration before expiry.
+
 ## Current v2 phase status
 
 | Phase | Status |
