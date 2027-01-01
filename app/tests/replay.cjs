@@ -36,5 +36,26 @@ global.localStorage={getItem:k=>memory.get(k)??null,removeItem:k=>memory.delete(
  assert((await check(ack)).done);assert(!memory.has(key));assert.equal(called,1);
  memory.set(key,raw);reply.status="FAILED";
  assert.match((await check(ack)).message,/failure/);assert(!memory.has(key));assert.equal(called,1);
+ // Same browser and recipient, independent senders. Old records have no trusted signer.
+ const {Address}=require("@stellar/stellar-sdk");
+ const senders=[d.accounts.attendeeA,d.accounts.adminB],recipient=d.accounts.attendeeB;
+ const proposal="proposal:"+d.event+":"+recipient;
+ const keys=senders.map(s=>pendingKey(s,proposal));
+ assert.notEqual(keys[0],keys[1]);
+ for(const [i,s] of senders.entries()){
+   const addr=x=>Address.fromString(x).toScVal();
+   const env=new TransactionBuilder(new Account(s,"1"),{networkPassphrase:Networks.TESTNET,fee:"100"})
+    .addOperation(new Contract(d.contract).call("propose_pair",nativeToScVal(Buffer.from(d.event,"hex")),addr(s),addr(recipient),
+     nativeToScVal(1n,{type:"u64"}),nativeToScVal(2n,{type:"u64"}))).setTimeout(60).build();
+   const op=intent(env.toXDR(),s);
+   memory.set(keys[i],encode(env.toXDR(),s,proposal,{hash:op.hash,firstLedger:1,expiresAt:op.expiresAt}));
+ }
+ const {decode}=require("../.test-build/stellar/recovery.js");
+ assert.throws(()=>decode(memory.get(keys[0]),senders[1],proposal));
+ assert.notEqual(...keys.map((k,i)=>decode(memory.get(k),senders[i],proposal).op.pair));
+ memory.set(op.key,op.hash);
+ assert.equal((await recover(d.accounts.vendor,op.key,ack)).hash,undefined);
+ assert.equal(memory.get(op.key),op.hash);
+ assert.equal((await check(ack)).done,false);assert(!memory.has(op.key));
  console.log("Recovery timeout, retention gap, expired, failed and interrupted acknowledgement passed");
 })();

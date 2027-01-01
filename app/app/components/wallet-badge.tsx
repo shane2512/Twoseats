@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {PendingRecords} from "./pending-records";
 import QRCode from "qrcode";
 import { connectDesktop, connectMobile, disconnectWallet, inVarialBrowser, type SigningPrompt, varialAppLink, varialPairingLink, walletState } from "../../lib/stellar/wallet";
 
@@ -139,6 +140,7 @@ export default function WalletProvider({children}:{children:ReactNode}) {
       {qr && <img src={qr} width="240" height="240" alt="WalletConnect pairing code" />}
       <button onClick={cancelPairing}>Cancel connection</button>{" "}<button onClick={()=>void navigator.clipboard.writeText(uri).then(()=>setMessage("Connection link copied.")).catch(()=>setMessage("Could not copy the connection link."))}>Copy connection link</button>
     </section>}
+    {address && network==="Testnet" && <PendingRecords key={address} account={address}/>}
     {message && <span role="status">{message}</span>}
     </div></dialog>
   </Wallet.Provider>;
