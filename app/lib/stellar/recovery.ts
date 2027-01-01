@@ -70,11 +70,11 @@ export function decode(raw:string,signer:string,key:string){
 }
 
 export async function observed(op:Intent,chain=client()){
+  if(op.method==="fund_event")return; // Other deposits can produce the same balance.
   const event_id=eventId(op.event);
   const event=(await chain.read_event({event_id})).result.unwrap();
   const base="/events/"+op.event;
   switch(op.method){
-    case "fund_event":return; // Other deposits can produce exactly the same balance.
     case "create_event":
       if(event.organizer===op.signer && event.vendor===op.vendor && event.price===BigInt(op.price)
         && event.opens_at===BigInt(op.start) && event.expires_at===BigInt(op.end) && hex(event.terms)===op.terms)return base;
