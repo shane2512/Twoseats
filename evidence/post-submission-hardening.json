@@ -1,0 +1,369 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "contract": "CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVWOUPV",
+  "accounts": {
+    "organizer": "GBPTMJFROFYWHK66F6T5N42L45NH3H7JTTXLVM3A3E3UULNZEEKUANS6",
+    "vendor": "GDQT7ZBUNTQ7HJH5BLTCJI7VXSNW5KQRCMQ7EJIVAW2GXPIQEE3W2SCU",
+    "adminA": "GAOGNS2MRGQFVCBUJM2FFLXHBAHM4WJL7IFTZJJS5ISY5CSMDZAM6JCQ",
+    "adminB": "GAVONK2S26JDENPZ4YTYOL5C3HC2YSXWIVLPH64DLGDXNYS2QRCJ4RGD",
+    "attendeeA": "GCGVQDGF2V2QV33RMJLZI6MWRDAOJ5JHS4WUHGJGI36CJBXSWAXM67NQ",
+    "attendeeB": "GC6U25BYKMAWNGPHJDVWMHVERTLSSIJ53CLS6KLOTU6ODWPN4LXDX2UO"
+  },
+  "events": [
+    {
+      "id": "ee7b1d642498f69c925a0edcdb6c97eb0905256f260696d0cea191f39412dff5",
+      "expiry": "1798819113",
+      "groups": [
+        "e1c3c4a47b3e214c8f491012c568e0d8255fde47e7a13ff157566fa00a90e307",
+        "eebe0d059b0a695e08321365ec5165f4c6867778a34ef885f763d5d691e48dff"
+      ],
+      "transactions": [
+        {
+          "label": "TwoSeats Testnet membership check",
+          "hash": "d81b1201bb9dbdf484195bc97603f5a166fd1d8c0d69d3a6febf7bc3672988b1",
+          "ledger": 6558372,
+          "fee": "3691343",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "register club-a",
+          "hash": "bfbe5820b6e823699985607f49919f36c7c267b75075214de6bfdd41aa9b9878",
+          "ledger": 6558373,
+          "fee": "3168358",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "approve club-a",
+          "hash": "448204dffb0a066317a63307dfae6ed0d5c258d194907925236777922bafb3f7",
+          "ledger": 6558374,
+          "fee": "4572",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "register club-b",
+          "hash": "c33587c3189e8b77551d344edcff357939e0ac1b0ea4b7522d9346d012039c5c",
+          "ledger": 6558375,
+          "fee": "3168358",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "approve club-b",
+          "hash": "cbbd0ae10a3d75cdbe8613ab6ab7c6396aedbc06be685540b8bc94146a91ee09",
+          "ledger": 6558376,
+          "fee": "4572",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "join learner-a",
+          "hash": "b4c729226fe6537822136714da97c27f0308c66aca51a53d4ba2bb16a452ada6",
+          "ledger": 6558377,
+          "fee": "1705851",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "approve learner-a",
+          "hash": "b8e4cbee1ee794f658e4e6cca5fc371949758977b4f63f679cfee9225539ba17",
+          "ledger": 6558378,
+          "fee": "5230",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "join learner-b",
+          "hash": "872a80bcbbd6556534ccefe1a2367b1805af12f29e16ef8be2e319bc3f50c67c",
+          "ledger": 6558379,
+          "fee": "1705851",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "approve learner-b",
+          "hash": "5a94106f31bef11c9a558efae35beaac1d43e3f8a895f69f225925c3c295ec69",
+          "ledger": 6558380,
+          "fee": "5230",
+          "status": "SUCCESS"
+        }
+      ],
+      "simulations": []
+    },
+    {
+      "id": "f0ce198a9e678469d8aebf2fbe07ec57449779c2978cffff50e5a1d6d332c871",
+      "expiry": "1798820423",
+      "groups": [
+        "9b6960f90a001a375b4867d7879c5ef6cec7618255b95874c3978f335558e997",
+        "9f208c8238fd8454a7d6d75f3cd781cdbffd3b74882496d4dc351604eaa28d87"
+      ],
+      "pair": "f05a9d307039772a146f8d186f375753bcf93053f0cae0730e987f00f83134af",
+      "balance": {
+        "before": "100039956900",
+        "after": "100049946125"
+      },
+      "transactions": [
+        {
+          "label": "v2 settlement",
+          "hash": "d680edb84ccfd6b47bfd870cd82d0a35b0fc0d63e327994bb8c2fd289e59e79c",
+          "ledger": 6558634,
+          "fee": "3702123",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "register club-a",
+          "hash": "787382bfbe85bc97514842fc5c23a3f5d44085ae8390dabf3262519bcbda9393",
+          "ledger": 6558635,
+          "fee": "3177598",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "approve club-a",
+          "hash": "0bd0160ddcd85c827db486095642dd3e7cce0930cd91d23be86acf0639589fe2",
+          "ledger": 6558636,
+          "fee": "4572",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "register club-b",
+          "hash": "bebfeb48ab1e93f210f0fb72b2e43471f902778bbca297464c5f557aea3cbb46",
+          "ledger": 6558637,
+          "fee": "3177598",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "approve club-b",
+          "hash": "51169f471ebd29c2e9802ab72788763d15a33e77e8adf6ef4386f1ca0cb01565",
+          "ledger": 6558638,
+          "fee": "4572",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "join learner-a",
+          "hash": "e5064ff2be539fe4e076098d9164505983a79bc0dd305f0319908f9ee62df272",
+          "ledger": 6558639,
+          "fee": "1710821",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "wrong admin",
+          "hash": "3b0bd4143f166ceb53724ae9fdc2931c9a461985b603039494a1946dcd8857d6",
+          "ledger": 6558640,
+          "fee": "7419",
+          "status": "FAILED"
+        },
+        {
+          "label": "reject pending",
+          "hash": "76ba292f9a9e62e666b774a6e659605f8c073d6a8f3da7c15dc5da352a633f8e",
+          "ledger": 6558641,
+          "fee": "5097",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "request again",
+          "hash": "8781a9f77735801f64034c571c5d5b8f4485dfd16e7298748512932bb6f25ba0",
+          "ledger": 6558642,
+          "fee": "1710821",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "approve learner-a",
+          "hash": "8fb9b0a287de1450d31b4a07363e1c37046263e1385305f0c6fdb705b333789f",
+          "ledger": 6558643,
+          "fee": "5230",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "join learner-b",
+          "hash": "a609d14a76d7edf252840b219815aaf7f07764870b86df2ffdcd3633728a88b4",
+          "ledger": 6558644,
+          "fee": "1710821",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "approve learner-b",
+          "hash": "0fd20fadaae71c2e0dc0ce7c351e82af03aa84f328de791e8f00c67aab9aa3e8",
+          "ledger": 6558645,
+          "fee": "5230",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "propose",
+          "hash": "8a3e90044bb3f61ac912bbd4f0037b2232f61e83c9460d63ecf442a614fd3a2d",
+          "ledger": 6558646,
+          "fee": "4786254",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "fund pool",
+          "hash": "933ca0627089ec1ea7c3bcff0e5d3f4eaa1cf7ad4a2cb05be8efa9166326d287",
+          "ledger": 6558648,
+          "fee": "17859",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "accept",
+          "hash": "b8b09d3334a8cd576ffb0d308ad8da808679129146cb5699202fdbad0f2fd341",
+          "ledger": 6558649,
+          "fee": "9686",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "vendor redeem",
+          "hash": "264cc434a090204cf87949c08a9eef7b0ffd290af12eff294177011b211f9457",
+          "ledger": 6558651,
+          "fee": "10775",
+          "status": "SUCCESS"
+        }
+      ],
+      "simulations": [
+        {
+          "label": "duplicate request",
+          "contractError": 4
+        },
+        {
+          "label": "removed request",
+          "contractError": 3
+        },
+        {
+          "label": "unilateral redeem",
+          "contractError": 10
+        },
+        {
+          "label": "insufficient pool",
+          "contractError": 8
+        },
+        {
+          "label": "duplicate acceptance",
+          "contractError": 10
+        },
+        {
+          "label": "duplicate redeem",
+          "contractError": 10
+        }
+      ]
+    },
+    {
+      "id": "582b5737dc4b6aed594ac355805a0bd72973a283188c20112ed6791712d5bf23",
+      "expiry": "1798817278",
+      "groups": [
+        "06f894af35251600c4c5856d1f1d1f4280f88a5457b8d93dd2c2e0428e38e3de",
+        "b03761783f583f931bf69415e6993247e4349c0d8074e80c0e8adbeeebb32788"
+      ],
+      "pair": "e4f15bfa81e011f0dbd193d74f2c4a030aa860f8773a4a0d4ea5640176c589d3",
+      "balance": {
+        "before": "98884666532",
+        "after": "98914657909"
+      },
+      "transactions": [
+        {
+          "label": "v2 expiry",
+          "hash": "fb1f530a78e96d17538d39dac1eff565bab8f6d740315545f28c940ec40067fd",
+          "ledger": 6558653,
+          "fee": "3702123",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "fund pool",
+          "hash": "e62dfc3d4df3b0f50d82da511bfb81174b667f569ace7066ca0a6e8169496c0d",
+          "ledger": 6558654,
+          "fee": "8943",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "register club-a",
+          "hash": "8e3a62db54b514135305c14ec00afd85f90c6a484879d6aad14d9ec790eb43ee",
+          "ledger": 6558655,
+          "fee": "3177598",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "approve club-a",
+          "hash": "6c59ece894a1603f10db612b996a1f8a7b1ec2d4f34b79f4c1ad518e9c934683",
+          "ledger": 6558656,
+          "fee": "4572",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "register club-b",
+          "hash": "48d0ac8e479db8bb393b7c7e61949fd48e705e9f9c6e18e747593983c6be4972",
+          "ledger": 6558657,
+          "fee": "3180238",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "approve club-b",
+          "hash": "04716da2d4f21c04646d66db27ab44b1dd2377bdd545a1b679de52bae58ad308",
+          "ledger": 6558658,
+          "fee": "4572",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "join learner-a",
+          "hash": "dd611777ddb582e648b20e47e29565a92b2f595a599dcff83770fddc63f547cb",
+          "ledger": 6558659,
+          "fee": "1712241",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "approve learner-a",
+          "hash": "a199f344755bb5b3f4b69fb060df4a656af7ceb1d2c089d28b57c531fbff8508",
+          "ledger": 6558660,
+          "fee": "5230",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "join learner-b",
+          "hash": "f92e75a96542f3c642b9e76b86a2321e004e0463e2675b63a0abaf25a491d303",
+          "ledger": 6558661,
+          "fee": "1712241",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "approve learner-b",
+          "hash": "91e92a9c70a98943bce70ff27e6792a18571f0983ddfdeea98c7191c516ecfd1",
+          "ledger": 6558662,
+          "fee": "5230",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "propose",
+          "hash": "77d7ecd4772b804002c228c2b8b980f6dc900109d47ce8b9178f1fecfa33a89f",
+          "ledger": 6558663,
+          "fee": "4790234",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "accept",
+          "hash": "ed24fa22b9cd671f8ccee3e13e5848fc6d8cd162677856a2dc69fe32f0bea4a8",
+          "ledger": 6558665,
+          "fee": "9686",
+          "status": "SUCCESS"
+        },
+        {
+          "label": "refund available and reserved",
+          "hash": "fb7f497233f82e9c1a635faded21b4194bd5ea11652bf1ac314cb5fe06ef4ed2",
+          "ledger": 6558724,
+          "fee": "8623",
+          "status": "SUCCESS"
+        }
+      ],
+      "simulations": [
+        {
+          "label": "unilateral redeem",
+          "contractError": 10
+        },
+        {
+          "label": "duplicate acceptance",
+          "contractError": 10
+        },
+        {
+          "label": "early reclaim",
+          "contractError": 7
+        },
+        {
+          "label": "expired redemption",
+          "contractError": 6
+        },
+        {
+          "label": "duplicate refund",
+          "contractError": 10
+        }
+      ]
+    }
+  ]
+}
