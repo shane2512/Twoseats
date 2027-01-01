@@ -50,6 +50,12 @@ try{
       for(const width of [1280,360,320]){
         await page.setViewportSize({width,height:800});
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"horizontal overflow at "+width);
+        if(width<=600)assert.ok(await page.locator(".actions > a.button > span").evaluateAll(icons=>icons.every(icon=>{
+          const box=icon.parentElement.getBoundingClientRect(), circle=icon.getBoundingClientRect();
+          const arrow=icon.querySelector("svg").getBoundingClientRect();
+          return Math.abs(circle.left-box.left-4)<1 && Math.abs(circle.top+circle.bottom-box.top-box.bottom)<2 &&
+            Math.abs(arrow.left+arrow.right-circle.left-circle.right)<2 && Math.abs(arrow.top+arrow.bottom-circle.top-circle.bottom)<2;
+        })),"misaligned arrow at "+width);
         if(width!==320) await capture(name,width);
       }
       if(name==="events"){

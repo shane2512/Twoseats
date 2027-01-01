@@ -48,7 +48,9 @@ button { max-width:100% }
 .button.quiet > span { color:var(--ink) }
 .round { font-size:24px; min-height:40px; width:40px }
 button:hover:enabled,.button:hover,.tabs button[aria-pressed=true] { color:var(--ink); background:white }
-.button:hover svg { animation:arrow .42s both }
+@media (hover:hover) and (pointer:fine) {
+  .button:hover svg { animation:arrow .42s both }
+}
 @keyframes arrow { 49%{transform:translateX(150%)} 50%{transform:translateX(-150%)} }
 .screen { padding-bottom:clamp(60px,8vw,144px); min-height:calc(100svh - 188px); overflow-wrap:anywhere }
 .screen :is(p,dl,h1,h2,h3,ul) { margin:0 }
@@ -166,6 +168,10 @@ details p { padding:8px 0 }
   dt { padding:12px 0 0; font-size:.87rem }
   dd { border:0; padding-top:4px }
   .actions > :is(button,.button) { flex:auto }
+  .actions > .button:has(>span) {
+    display:grid; grid-template-columns:38px minmax(0,1fr) 38px;
+    gap:4px; padding:3px; min-width:0; max-width:100%;
+  }
   footer { gap:6px }
   footer span { order:3; flex-basis:100% }
 }

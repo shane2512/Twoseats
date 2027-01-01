@@ -85,7 +85,9 @@ body:has(> .ts-home) > :is(header,footer) { display:none }
   & .pill.hot { background:#da2b06; border-color:transparent; color:white }
   & .pill.hot span { color:var(--fire) }
   & .pill:hover { background:white; color:#171717 }
-  & .pill:hover svg { animation:ts-arrow .46s both }
+  @media (hover:hover) and (pointer:fine) {
+    & .pill:hover svg { animation:ts-arrow .46s both }
+  }
   & .roles { margin:3vw var(--edge) 0; padding-bottom:var(--edge); display:grid; grid-template-columns:repeat(3,1fr); gap:1vw }
   & .roles > :where(div) { border-radius:3vw; background:#1119; padding:3.2vw }
   & .welcome { grid-row:span 2; display:flex; flex-direction:column; gap:1em; align-items:flex-start }
