@@ -52,6 +52,7 @@ try{
       await icon.click();
       await menu.getByText(label,{exact:true}).click();
       await page.getByRole("heading",{name:label}).waitFor();
+      if(label==="My Communities")assert.equal(await page.getByRole("link",{name:"Create community"}).getAttribute("href"),"/events#communities");
       assert.equal(await menu.isVisible(),false);
       assert.equal(await page.locator(".profile-tabs [aria-current]").textContent(),label);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

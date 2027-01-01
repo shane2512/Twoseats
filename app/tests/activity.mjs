@@ -26,6 +26,7 @@ for(const [role,address] of Object.entries(roles)){
   if(voucher)assert.match(voucher.detail,/1\.0000000 test XLM/);
   assert.equal(lists.joined.some(e=>e.href===base),attendee);
   const community=lists.communities.find(e=>e.href.startsWith(base+"/"));
+  if(community)assert.equal(community.closed,lists.events.find(e=>e.href===base).status==="Closed");
   if(attendee)assert.equal(community.title,role==="sent"?"Alpha":"Beta");
   if(role==="Alpha"||role==="Beta"){
     assert.equal(community.title,role);

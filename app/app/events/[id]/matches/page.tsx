@@ -81,17 +81,19 @@ function Suggestions({id}:{id:string}){
     finally{setBusy(false);}
   }
   useEffect(()=>{if(address && network==="Testnet")void load(false);},[address,network,id]);
-  async function save(remove=false){
+  async function save(action:"save"|"leave"|"delete"="save"){
+    const remove=action==="delete";
+    const discoverable=action==="save" && optedIn;
     if(remove && !window.confirm("Delete your private profile? Your public membership will remain."))return;
     setBusy(true);setStatus("Checking your wallet and saving your choice…");
     try{
       const headers=await authenticated(address);
       await json(await fetch(api+"/profile",{method:remove?"DELETE":"PUT",headers:{...headers,"Content-Type":"application/json"},
-        body:remove?undefined:JSON.stringify({alias,interests:interests.split(",").map(x=>x.trim()).filter(Boolean),availability,optedIn})}));
-      setMatches(undefined);setSaved(!remove && optedIn);
+        body:remove?undefined:JSON.stringify({alias,interests:interests.split(",").map(x=>x.trim()).filter(Boolean),availability,optedIn:discoverable})}));
+      setMatches(undefined);setSaved(discoverable);setOptedIn(discoverable);
       if(remove){setAlias("");setInterests("");setAvailability("");setOptedIn(false);setStatus("Profile deleted. On-chain membership remains.");}
-      else if(optedIn)await suggestions();
-      else setStatus("Profile saved. Networking is off.");
+      else if(discoverable)await suggestions();
+      else setStatus("Profile saved. Matching is off. Your event membership remains.");
     }catch(e){setStatus(e instanceof Error?e.message:"Could not update your profile.");}
     finally{setBusy(false);}
   }
@@ -108,10 +110,11 @@ function Suggestions({id}:{id:string}){
           {interests.trim() && <div className="chips">{interests.split(",").map(t=>t.trim()).filter(Boolean).map((item,i)=><span key={i}>{item}</span>)}</div>}
           <label>Availability, optional<input value={availability} disabled={busy} onChange={e=>setAvailability(e.target.value)} maxLength={120}/></label>
           <label><input type="checkbox" checked={optedIn} disabled={busy} onChange={e=>setOptedIn(e.target.checked)}/> I want to see suggestions and be discoverable.</label>
-          <div className="actions"><button disabled={busy || !alias.trim()} onClick={()=>void save()}>{optedIn?"Save & find people":saved?"Save & opt out":"Save profile"}</button>
-            <button className="quiet" disabled={busy} onClick={()=>void save(true)}>Delete profile</button>
+          <div className="actions"><button disabled={busy || !alias.trim()} onClick={()=>void save()}>{optedIn?"Save & find people":saved?"Save & leave matching":"Save profile"}</button>
+            {saved && optedIn && <button className="quiet" disabled={busy || !alias.trim()} onClick={()=>void save("leave")}>Save & leave matching</button>}
+            <button className="quiet" disabled={busy} onClick={()=>void save("delete")}>Delete profile</button>
             {saved && optedIn && <button className="quiet" disabled={busy} onClick={()=>void load(true)}>Refresh suggestions</button>}</div>
-          <p>Clear the checkbox and save to opt out. Deleting your profile keeps your public membership.</p>
+          <p>Leaving matching removes you from suggestions. Your public membership, invitations and vouchers stay on Testnet. You can join a different community at another event.</p>
         </>}
         <p role="status">{status}</p>
         <a href={base}>{saved?"Back to the event":"Skip networking"}</a>

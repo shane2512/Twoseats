@@ -4,7 +4,7 @@ import { client, displayXlm, eventId } from "../stellar/v2-client.js";
 import { hex, syncActivity } from "./activity-index.js";
 import { services } from "./services.js";
 
-export type Item={title:string;detail:string;status:string;href:string};
+export type Item={title:string;detail:string;status:string;href:string;closed?:boolean};
 export type Activity=Record<"events"|"incoming"|"sent"|"vouchers"|"joined"|"communities",Item[]>;
 let syncing:Promise<void>|undefined;
 
@@ -59,11 +59,11 @@ export async function walletActivity(address:string) {
           if(kind==="admin"){
             if(group.admin!==address)continue;
             roles.add("Community admin");
-            lists.communities.push({title:name,detail:title,status:group.approved?"Admin":"Awaiting approval",href:base+"/communities/"+cid+"/manage"});
+            lists.communities.push({title:name,detail:title,status:group.approved?"Admin":"Awaiting approval",closed:status==="Closed",href:base+"/communities/"+cid+"/manage"});
           }else if(approved && group.approved){
             roles.add("Attendee");
             lists.joined.push({title,detail:name,status,href:base});
-            lists.communities.push({title:name,detail:title,status:"Member",href:base+"/join"});
+            lists.communities.push({title:name,detail:title,status:"Member",closed:status==="Closed",href:base+"/join"});
           }else roles.add(status==="Closed"?"Request expired":"Membership pending");
         }catch{partial=true;}
       }

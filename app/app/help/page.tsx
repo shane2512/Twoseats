@@ -17,7 +17,13 @@ export default function Help(){
             <Action quiet href="/events/new">Create an event</Action>
           </details>
           <details><summary>I run a community</summary>
+            <p>Choose Create community on an open or upcoming event. Use one admin wallet per community, separate from the organizer, vendor and attendees.</p>
+            <Action quiet href="/events#communities">Choose an event</Action>
             <p>Register from the event page and share your review link with the organizer. After approval, share the invite link or QR. Select pending requests on your dashboard and review them together. Sign each decision separately. A wallet alone cannot verify someone’s identity.</p>
+          </details>
+          <details><summary>Can I leave a community?</summary>
+            <p>Only the admin can reject a pending request. Once approved, your membership stays on Testnet for that event. In My Communities, open your networking settings to leave matching. Existing invitations and vouchers stay valid under their original terms.</p>
+            <Action quiet href="/profile?tab=communities">My Communities</Action>
           </details>
           <details><summary>I’m the vendor</summary>
             <p>Scan the voucher QR code using your camera, open the link or enter the voucher ID on the event page. Verify the amount and recipient before signing. Only the designated vendor can redeem it, once and before expiry.</p>
