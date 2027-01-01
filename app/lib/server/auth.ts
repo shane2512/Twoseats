@@ -10,6 +10,37 @@ function digest(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 
+export class SignInLimit extends Error {
+  constructor(readonly seconds:number) {
+    super("Too many sign-in requests. Wait "+seconds+" seconds, then try again.");
+  }
+}
+
+export function limited(error:SignInLimit) {
+  return Response.json({error:error.message},{status:429,headers:{
+    "Retry-After":String(error.seconds),"Cache-Control":"no-store"
+  }});
+}
+
+// SQLite BEGIN IMMEDIATE and the PostgreSQL transaction lock serialize all buckets.
+// Keep attempts separate from nonces so consuming one never replenishes a budget.
+export async function budget(db:Database,kind:"issue"|"verify",client:string,address:string,now:number,nonce?:string){
+  const buckets:[string,number][]=[
+    ["network:"+client,180],["wallet-network:"+client+":"+address,5],
+    ["wallet:"+address,40],["emergency",3000]
+  ];
+  if(nonce)buckets.unshift(["nonce:"+nonce,10]);
+  await db.transaction(async tx=>{
+    await tx.run("DELETE FROM request_limits WHERE time <= ?",now-60);
+    for(const [key,max] of buckets){
+      const id=digest("session:"+kind+":"+key);
+      const row=await tx.get("SELECT COUNT(*) AS n, MIN(time) AS first FROM request_limits WHERE key = ?",id);
+      if(Number(row?.n)>=max)throw new SignInLimit(Math.max(1,Number(row?.first)+60-now));
+      await tx.run("INSERT INTO request_limits VALUES (?,?)",id,now);
+    }
+  });
+}
+
 export class WalletSessions {
   constructor(private readonly db: Database, private readonly origin: string) {
     const url = new URL(origin);
@@ -18,16 +49,13 @@ export class WalletSessions {
     }
   }
 
-  async issue(address: string, now = Math.floor(Date.now() / 1000)) {
+  async issue(address: string, now = Math.floor(Date.now() / 1000), client = "local") {
     if (!StrKey.isValidEd25519PublicKey(address)) throw new Error("Invalid account.");
+    await budget(this.db,"issue",client,address,now);
     const nonce = randomBytes(32).toString("hex");
     const expiry = now + challengeSeconds;
     await this.db.transaction(async tx => {
       await tx.run("DELETE FROM wallet_challenges WHERE expires <= ?", now);
-      const global = await tx.get("SELECT CAST(COUNT(*) AS INTEGER) AS count FROM wallet_challenges WHERE issued > ?", now - 60) as { count: number };
-      if (global.count >= 100) throw new Error("Too many authentication requests. Try again later.");
-      const count = await tx.get("SELECT CAST(COUNT(*) AS INTEGER) AS count FROM wallet_challenges WHERE address = ? AND issued > ?", address, now - 60) as { count: number };
-      if (count.count >= 5) throw new Error("Too many authentication requests. Try again later.");
       await tx.run("INSERT INTO wallet_challenges VALUES (?, ?, ?, ?)", nonce, address, now, expiry);
     });
     return { nonce, message: signInMessage(this.origin, address, nonce, expiry), expiry };

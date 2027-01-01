@@ -1,0 +1,28 @@
+const assert=require("node:assert/strict");
+const {Keypair}=require("@stellar/stellar-sdk");
+const {openDatabase}=require("../.test-build/server/database.js");
+const {WalletSessions,SignInLimit,limited,budget}=require("../.test-build/server/auth.js");
+const {mkdtempSync}=require("node:fs"),{tmpdir}=require("node:os"),{join}=require("node:path");
+(async()=>{
+ const config=process.env.TEST_DATABASE_URL?{url:process.env.TEST_DATABASE_URL}:{path:join(mkdtempSync(join(tmpdir(),"two-")),"test.db")};
+ const db=await openDatabase(config);
+ const sessions=new WalletSessions(db,"https://venue.test");
+ const wallet=()=>Keypair.random().publicKey(), victim=wallet();
+ const requests=await Promise.allSettled(Array.from({length:20},()=>sessions.issue(victim,100,"one")));
+ assert.equal(requests.filter(r=>r.status==="fulfilled").length,5);
+ const denial=requests.find(r=>r.status==="rejected").reason;
+ assert(denial instanceof SignInLimit);
+ assert.equal(limited(denial).status,429);assert.equal(limited(denial).headers.get("retry-after"),"60");
+ await sessions.issue(victim,100,"two");
+ for(let i=0;i<175;i++)await sessions.issue(wallet(),100,"one");
+ await assert.rejects(sessions.issue(wallet(),100,"one"),SignInLimit);
+ await sessions.issue(wallet(),100,"other");
+ await db.close();
+ const reopened=await openDatabase(config);
+ await assert.rejects(budget(reopened,"issue","one",victim,159),e=>e.seconds===1);
+ await budget(reopened,"issue","one",victim,160);
+ for(let i=0;i<10;i++)await budget(reopened,"verify","v"+i,victim,170,"nonce");
+ await assert.rejects(budget(reopened,"verify","v11",victim,171,"nonce"),SignInLimit);
+ await reopened.close();
+ console.log("Durable concurrent limits, shared venue, separate network, nonce and recovery passed");
+})();
