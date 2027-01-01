@@ -50,10 +50,10 @@ async function matches(cookie) {
  assert.equal(data.matches.length,1);
  assert.equal(data.matches[0].alias,"Fixture B");
  assert.deepEqual(data.matches[0].interests,["design"]);
- const target=base+"/api/events/"+event+"/matches?target="+data.matches[0].address;
- assert.equal((await (await fetch(target,{headers:a})).json()).matches.length,1);
+ const target={...a,"X-Candidate":data.matches[0].address};
+ assert.equal((await (await matches(target)).json()).matches.length,1);
  await profile(b,{alias:"Fixture B",interests:["design"],availability:"",optedIn:false});
- assert.equal((await (await fetch(target,{headers:a})).json()).matches.length,0);
+ assert.equal((await (await matches(target)).json()).matches.length,0);
  assert.equal((await (await matches(a)).json()).matches.length,0);
  assert.equal((await matches(b)).status,400);
  for (const cookie of [a,b]) {

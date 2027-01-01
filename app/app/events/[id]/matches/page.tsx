@@ -24,7 +24,7 @@ function Candidate({match,id}: {match:Match;id:string}) {
   },[id,address,match.address]);
   async function validate(account:string){
     if(address!==account)throw new Error("Wallet changed. Review again.");
-    const latest=await sessionJson("/api/events/"+id+"/matches?target="+match.address,{cache:"no-store",headers:await authenticated(account)});
+    const latest=await sessionJson("/api/events/"+id+"/matches",{cache:"no-store",headers:{...await authenticated(account),"X-Candidate":match.address}});
     if(latest.partial || !latest.matches.some((candidate:Match)=>candidate.address===match.address && candidate.alias===match.alias))
       throw new Error("Cannot verify this person is available. Refresh suggestions.");
   }

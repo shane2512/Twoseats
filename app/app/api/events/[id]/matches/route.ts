@@ -11,7 +11,7 @@ export async function GET(request: Request, {params}: Context) {
     if (!account || request.headers.get("X-Wallet")!==account) throw new Error("Sign in again.");
     await limit(db, token, 30);
     const query=new URL(request.url).searchParams;
-    const page=await profiles.matches(token,(await params).id,query.get("cursor")||"",query.get("target")||"");
+    const page=await profiles.matches(token,(await params).id,query.get("cursor")||"",request.headers.get("X-Candidate")||"");
     if (await sessions.resolve(token)!==account) throw new Error("Session expired.");
     return Response.json(page, {headers:{"Cache-Control":"no-store"}});
   } catch (error) {
