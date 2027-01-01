@@ -39,6 +39,7 @@ async function mobileProvider() {
       };
       provider.on("session_delete",clearSession);
       provider.on("session_expire",clearSession);
+      provider.on("accountsChanged",()=>window.dispatchEvent(new Event("twoseats-wallet-changed")));
       provider.on("session_update",()=>window.dispatchEvent(new Event("twoseats-wallet-changed")));
       return provider;
     }).catch(error=>{providerPromise=undefined; throw error;});

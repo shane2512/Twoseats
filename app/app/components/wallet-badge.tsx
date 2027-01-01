@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
 import { connectDesktop, connectMobile, disconnectWallet, inVarialBrowser, type SigningPrompt, varialAppLink, varialPairingLink, walletState } from "../../lib/stellar/wallet";
 
@@ -58,17 +58,28 @@ export default function WalletProvider({children}:{children:ReactNode}) {
   const [qr,setQr]=useState("");
   const varialLink=varialPairingLink(uri);
   const [busy,setBusy]=useState(false);
+  const revision=useRef(0);
   async function refresh() {
-    const state=await walletState();
-    setAddress(state.address); setNetwork(state.network);
+    const ticket=++revision.current;
+    const state=await walletState().catch(()=>({address:"",network:""}));
+    if(ticket!==revision.current)return;
+    setAddress(state.address);setNetwork(state.network);
   }
   useEffect(()=>{
-    void refresh().catch(()=>{});
+    const update=()=>void refresh();
+    update();
     window.addEventListener("twoseats-connect",open);
-    const update=()=>void refresh().catch(()=>{setAddress("");setNetwork("");});
     window.addEventListener("focus",update);
     window.addEventListener("twoseats-wallet-changed",update);
-    return ()=>{window.removeEventListener("twoseats-connect",open);window.removeEventListener("focus",update);window.removeEventListener("twoseats-wallet-changed",update);};
+    const timer=setInterval(()=>{
+      if(!document.hidden && sessionStorage.getItem("twoseats-wallet-mode")==="desktop")update();
+    },5000);
+    return ()=>{
+      revision.current++;clearInterval(timer);
+      window.removeEventListener("twoseats-connect",open);
+      window.removeEventListener("focus",update);
+      window.removeEventListener("twoseats-wallet-changed",update);
+    };
   },[]);
   useEffect(()=>{
     if(!uri || inApp){setQr("");return;}
@@ -98,13 +109,14 @@ export default function WalletProvider({children}:{children:ReactNode}) {
     try {
       const response=await fetch("/api/session",{method:"DELETE"}).catch(()=>undefined);
       await disconnectWallet();
+      revision.current++;
       setAddress(""); setNetwork("");
       setMessage(response?.ok ? "Wallet disconnected." : "Wallet disconnected, but the server session could not be cleared.");
     } catch(error){setMessage(error instanceof Error?error.message:"Could not disconnect wallet.");}
     finally {setBusy(false);}
   }
   return <Wallet.Provider value={{address,network,open}}>
-    {children}
+    <Fragment key={network+":"+address}>{children}</Fragment>
     <SigningDialog/>
     <dialog className="wallet" aria-labelledby="wallet-title" ref={dialog} data-lenis-prevent=""
       onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close();}}

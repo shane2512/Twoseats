@@ -38,6 +38,8 @@ export async function signIn(progress?:Progress) {
   await sessionJson("/api/session/verify", {
     method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({address,nonce:challenge.nonce,signature})
   });
+  const current=await walletState();
+  if(current.address!==address || current.network!=="Testnet")throw new Error("Wallet changed during sign-in. Reconnect.");
   return address;
 }
 
@@ -48,5 +50,6 @@ export async function hasSession(address:string){
 export async function authenticated(address:string,progress?:Progress){
   if(await walletAccess()!==address || (!await hasSession(address) && await signIn(progress)!==address))
     throw new Error("The wallet account changed. Reconnect.");
+  if(await walletAccess()!==address)throw new Error("Wallet changed. Reconnect.");
   return {"X-Wallet":address};
 }
