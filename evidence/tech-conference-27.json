@@ -1,0 +1,119 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "contract": "CBO2WKYFGIEU63PTBNQY3D7MX3WUASHMFCN4OLPAEJMWCRKWYBVWOUPV",
+  "wasm": "7056ae08e79c14a62a8baa9fb207d565588faa0fab43f8d3f5139f32b3724640",
+  "event": "e6b5ab339e6d95a6a76e2e26884dada8eafbf532d1458d8e9b3d4bf2c7d14c72",
+  "groupA": "74cf9dfc4336f8c1a67b5b24dd9b722a6393cbb5dd52c981b729b31f0d4447d7",
+  "groupB": "f997c1f6f3651c81fdc0ecd400ae33ca00c6b2048834102a0e6d8b49f382a9a7",
+  "pair": "b2011775029894876f05cb356181c99acfebf1b2a405c97406a8ad007113f3de",
+  "reverse": "7210ca0b31f507ecf2d33d4d4c75319ed25e2d20e76161a1768653b2bda8363b",
+  "amount": "200000000",
+  "accounts": {
+    "organizer": "GAV663NW44P3Z3W77LTZSVP3OZ3MYKYHYEAFH7PUU4TUHTTAHHGJC2BN",
+    "vendor": "GB4QFT3VX7E4BMA5LDDLSECRE7BZDH4QWYWB5TPY7LEBHATVDV6QNXJR",
+    "adminA": "GAKH7W2CQIOGACPPVPEKQXUDS4SPNOEPS5WEFP7UPQYPUHECJVPT4REV",
+    "adminB": "GBC3ELR72GIAGNDRJSDNDKUQZFQZYFQGKGI22QU4G4XCHAADVCP7IOGI",
+    "attendeeA": "GAIHBQ2EHSF67YL24542WROHX6WCPVIUVS6HGUD4YHLX6ZIXMR7Y2WQ2",
+    "attendeeB": "GBSE7ZOF4HKKUB6IH5BSKSSH5BGVKZOMQ63BUECEESGTZF4Q5TWKIV5G"
+  },
+  "transactions": [
+    {
+      "method": "create_event",
+      "signer": "organizer",
+      "ledger": 6552113,
+      "hash": "56d0ce5f84dda7c36741602d7342f01ac22b828ab538b6723b2e7f0ce7ce71b0",
+      "fee": "3663623"
+    },
+    {
+      "method": "fund_event",
+      "signer": "organizer",
+      "ledger": 6552129,
+      "hash": "eb2072c42b081baea3461bd17403a240ee523d28d67e9852d8e8f37d313a9009",
+      "fee": "8943"
+    },
+    {
+      "method": "register_community",
+      "signer": "adminA",
+      "ledger": 6552775,
+      "hash": "8259c9826e470a18a61f0b0211b5b52d256d36130b739df58ce1f97f5944e594",
+      "fee": "3148558"
+    },
+    {
+      "method": "approve_community",
+      "signer": "organizer",
+      "ledger": 6552795,
+      "hash": "1f39f172e9fcea559d1a235e938f2e8ba8a04ab054582e7a7b1f55d03800bade",
+      "fee": "4572"
+    },
+    {
+      "method": "request_join",
+      "signer": "attendeeA",
+      "ledger": 6553039,
+      "hash": "c5a167afe54a79963556efd3afe0cf38e72ce056e0d284ce972037d99cd68157",
+      "fee": "1696621"
+    },
+    {
+      "method": "approve_member",
+      "signer": "adminA",
+      "ledger": 6553056,
+      "hash": "fe4141df1aa4c0a28e724108a7b09f9ab4a803a80f1ad9ca472353861ae287cf",
+      "fee": "5230"
+    },
+    {
+      "method": "register_community",
+      "signer": "adminB",
+      "ledger": 6553073,
+      "hash": "f0f2d89e2abe4ce1c74bb89f94d95484e8ebbfee5e417bd2f2e67005be440276",
+      "fee": "3151198"
+    },
+    {
+      "method": "approve_community",
+      "signer": "organizer",
+      "ledger": 6553101,
+      "hash": "62e9742fc073a2c93a4655086b61324c94ed4883c19e18d39eb59b73a0b4ee2b",
+      "fee": "4572"
+    },
+    {
+      "method": "request_join",
+      "signer": "attendeeB",
+      "ledger": 6553130,
+      "hash": "46853244b98996cedfa193b5f906371d09458bbd9d70a4c11b180d85a591dbb6",
+      "fee": "1696621"
+    },
+    {
+      "method": "approve_member",
+      "signer": "adminB",
+      "ledger": 6553136,
+      "hash": "fa999512de1eff31994860649a95cc1e5059db5befc6e3d4138c687cb38f9078",
+      "fee": "5230"
+    },
+    {
+      "method": "propose_pair",
+      "signer": "attendeeB",
+      "ledger": 6553487,
+      "hash": "62d592f619ae726c7495e614e9e80142083a6ff7c10974037d65ae666ec2d1ab",
+      "fee": "4754415"
+    },
+    {
+      "method": "propose_pair",
+      "signer": "attendeeA",
+      "ledger": 6553488,
+      "hash": "5d446f9b967a4343819ab0b53a2eb8b234f344646dcab7bb5c1ead46fc3a1b0b",
+      "fee": "4754415"
+    },
+    {
+      "method": "accept_pair",
+      "signer": "attendeeB",
+      "ledger": 6553549,
+      "hash": "b9d229d8ed6ecb1fe8f2a454a85ceeb2cd84aac8d4d07a6a8ca7a4d3f317f95f",
+      "fee": "9686"
+    },
+    {
+      "method": "redeem",
+      "signer": "vendor",
+      "ledger": 6553606,
+      "hash": "648bd7a709b96ffa175600d88117cc70257978f69a6d7d911cbb4aee8a009a62",
+      "fee": "10775"
+    }
+  ]
+}
