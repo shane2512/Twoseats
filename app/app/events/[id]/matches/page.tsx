@@ -22,17 +22,22 @@ function Candidate({match,id}: {match:Match;id:string}) {
     if (record.b!==match.address) throw new Error("The confirmed proposal has a different recipient.");
     setPair(Array.from(bytes,byte=>byte.toString(16).padStart(2,"0")).join(""));
   },[id,match.address]);
+  async function validate(account:string){
+    if(address!==account)throw new Error("Wallet changed. Review again.");
+    const latest=await sessionJson("/api/events/"+id+"/matches?target="+match.address,{cache:"no-store",headers:await authenticated(account)});
+    if(latest.partial || !latest.matches.some((candidate:Match)=>candidate.address===match.address && candidate.alias===match.alias))
+      throw new Error("Cannot verify this person is available. Refresh suggestions.");
+  }
   if(skipped)return <li className="panel stack"><p>Suggestion skipped.</p><button className="quiet" onClick={()=>setSkipped(false)}>Undo skip</button></li>;
   return <li className="panel stack"><span className="tag">Another community</span><h2>{match.alias}</h2>
     {match.interests.length>0 && <div className="chips" aria-label="Shared interests">{match.interests.map(i=><span key={i}>{i}</span>)}</div>}
     {match.availability && <p>Availability: {match.availability}</p>}
     <p>“What brought you to this event?”</p>
-    <TransactionAction label="Review invitation" storageKey={"proposal:"+id+":"+match.address}
+    <TransactionAction beforeSign={validate} label="Review invitation" storageKey={"proposal:"+id+":"+match.address}
       summary={"Propose an introduction to " + match.alias + " (" + match.address + "). No funds are reserved until they accept."} onConfirmed={confirmed}
       prepare={async account=>{
         if (address!==account) throw new Error("Wallet account changed. Try again.");
-        const latest=await json(await fetch("/api/events/"+id+"/matches",{cache:"no-store",headers:await authenticated(account)}));
-        if (!latest.matches.some((candidate:Match)=>candidate.address===match.address)) throw new Error("This person is no longer available.");
+        await validate(account);
         const event=(await client().read_event({event_id:eventId(id)})).result.unwrap();
         setExpiry(event.expires_at);
         const nonce=crypto.getRandomValues(new BigUint64Array(1))[0]||1n;
@@ -62,12 +67,22 @@ function Suggestions({id}:{id:string}){
   const [saved,setSaved]=useState(false);
   const base="/events/"+id;
   const api="/api"+base;
-  async function suggestions(){
-    setMatches(undefined);
+  const [next,setNext]=useState<string|null>(null);
+  const [partial,setPartial]=useState(false);
+  async function suggestions(cursor=""){
+    setMatches(undefined);setNext(null);setPartial(false);
     setStatus("Checking eligible attendees…");
-    const result=await sessionJson(api+"/matches",{cache:"no-store",headers:{"X-Wallet":address}});
-    setMatches(result.matches);
-    setStatus(result.matches.length?"":"No eligible attendees are available right now.");
+    const result=await sessionJson(api+"/matches?cursor="+encodeURIComponent(cursor),{cache:"no-store",headers:{"X-Wallet":address}});
+    setMatches(result.matches);setNext(result.next);setPartial(result.partial);
+    setStatus(result.partial?"Some eligibility checks failed. Retry this page.":result.matches.length?"":
+      result.next?"No eligible attendees on this page.":"No further eligible attendees.");
+  }
+  async function advance(){
+    if(next===null)return;
+    setBusy(true);
+    try{await suggestions(next);}
+    catch(e){setStatus(e instanceof Error?e.message:"Refresh suggestions.");}
+    finally{setBusy(false);}
   }
   async function load(prompt:boolean){
     if(!address){open();return;}
@@ -122,9 +137,10 @@ function Suggestions({id}:{id:string}){
         </>}
         {loaded && <p role="status">{status}</p>}
         <a href={base}>{saved?"Back to the event":"Skip networking"}</a>
-        {matches?.length===0 && <ShareEvent path={base}/>}
+        {matches?.length===0 && next===null && <ShareEvent path={base}/>}
       </section>
       {matches && optedIn && saved && <ul className="tiles">{matches.map(match=><Candidate key={match.address} match={match} id={id}/>)}</ul>}
+    {matches && saved && optedIn && next!==null && <button disabled={busy} onClick={()=>void advance()}>{partial?"Retry this page":"Next suggestions"}</button>}
     </div>
   </Screen>;
 }
